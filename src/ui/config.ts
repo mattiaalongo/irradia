@@ -2,6 +2,8 @@
  * Impostazioni dell'interfaccia.
  */
 
+import { TILE_URL_TEMPLATE } from '../shared/tiles'
+
 /**
  * Indirizzo di base dell'API PVGIS visto dal browser.
  * È l'intermediario `server/pvgisProxy.ts` (prefisso `PVGIS_PROXY_PREFIX`), che gira le
@@ -24,8 +26,11 @@ export const TMY_DEBOUNCE_MS = 800
  * attribuzione visibile, nessuno scaricamento massivo, rispetto delle intestazioni di cache.
  */
 
-/** Indirizzo delle tessere del server OSM standard (formato {z}/{x}/{y} di Leaflet). */
-export const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+/**
+ * Indirizzo delle tessere del server OSM standard (formato {z}/{x}/{y} di Leaflet). Il valore sta
+ * in `shared/tiles.ts`, letto anche dalla funzione di produzione per la Content-Security-Policy.
+ */
+export const OSM_TILE_URL = TILE_URL_TEMPLATE
 
 /**
  * Attribuzione (HTML) richiesta dalla licenza ODbL e dalla tile usage policy;
