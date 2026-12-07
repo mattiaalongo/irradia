@@ -28,3 +28,8 @@ dist-ssr
 /playwright-report
 /blob-report
 /playwright/.cache
+
+# Cloudflare Workers (wrangler): cartella di lavoro e variabili locali, mai nel repository
+/.wrangler
+.dev.vars*
+.env*

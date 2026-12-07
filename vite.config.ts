@@ -8,6 +8,7 @@ import {
   PVGIS_PROXY_TIMEOUT_MS,
   PVGIS_PROXY_USER_AGENT_DEV,
 } from './src/server/pvgisProxy.ts'
+import { resolveTileUrl } from './src/shared/tiles.ts'
 
 /**
  * Intermediario verso PVGIS per `npm run dev` e `npm run preview`.
@@ -64,6 +65,11 @@ function pvgisProxyPlugin(): Plugin {
 // https://vite.dev/config/  —  https://vitest.dev/config/
 export default defineConfig({
   plugins: [react(), pvgisProxyPlugin()],
+  // Indirizzo delle tessere della mappa (D7): variabile di build `VITE_TILE_URL`, validata qui (un
+  // valore non valido fa fallire la build). La stessa variabile alimenta la CSP del Worker con
+  // `scripts/deploy.ts`; dettagli in `src/shared/tiles.ts`. Letta da `process.env`, non dai file
+  // `.env` di Vite, perché il Worker non li vedrebbe: un solo canale per entrambi.
+  define: { __TILE_URL__: JSON.stringify(resolveTileUrl(process.env.VITE_TILE_URL)) },
   // Nessuna intestazione CORS nemmeno in sviluppo e in anteprima, come in produzione: l'app è
   // servita dalla stessa origine dell'intermediario e non ne ha bisogno. Il valore predefinito di
   // Vite aggiunge `Access-Control-Allow-Origin` per le pagine aperte da localhost

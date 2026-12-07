@@ -26,6 +26,8 @@ updates:
       produzione:
         dependency-type: production
         update-types: [minor, patch]
+      # Qui rientra anche `wrangler` (versione esatta, usato dal job `deploy` della CI con le
+      # credenziali di Cloudflare): una sua PR si controlla con attenzione, ma resta nel gruppo.
       dev-dependencies:
         dependency-type: development
         update-types: [minor, patch]
