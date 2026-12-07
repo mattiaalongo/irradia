@@ -19,7 +19,8 @@
  *    chi ha la password; la protezione è la lunghezza minima della password (`basicAuth.ts`);
  * 4. password giusta: `/api/pvgis/...` → intermediario verso PVGIS (`pvgisProxy.ts`), il resto →
  *    file statici dell'app (`env.ASSETS`, la cartella `dist/`).
- * Su **ogni** risposta: intestazioni di sicurezza e di non indicizzazione (`withSiteHeaders`).
+ * Su **ogni** risposta: intestazioni di sicurezza e di non indicizzazione (`withSiteHeaders`),
+ * anche sul 500 di un'eccezione imprevista.
  * Nessun log: la funzione non scrive nulla su console.
  */
 
@@ -152,6 +153,16 @@ async function route(request: Request, env: WorkerEnv): Promise<Response> {
 
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
-    return withSiteHeaders(await route(request, env))
+    let response: Response
+    try {
+      response = await route(request, env)
+    } catch {
+      // Eccezione imprevista (es. `ASSETS` che lancia): senza questo la piattaforma mostrerebbe la
+      // sua pagina d'errore, senza CSP né `X-Robots-Tag`. Gli errori previsti dell'intermediario
+      // (rete, tempo scaduto, PVGIS) restano le sue risposte 502/503/504. Nessun dettaglio nel
+      // corpo e nessun log (D4): l'errore non viene registrato da nessuna parte.
+      response = plainResponse(request, 500, 'Errore interno.')
+    }
+    return withSiteHeaders(response)
   },
 }

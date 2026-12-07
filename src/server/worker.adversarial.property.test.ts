@@ -178,12 +178,65 @@ describe('L2 risposte di ASSETS', () => {
     const rs = await worker.fetch(req('/', GOOD), envWith(PASSWORD, () => new Response(stream)))
     expect(await rs.text()).toBe('chunk')
   })
-  // Difetto noto (bassa gravità): se ASSETS lancia, la funzione propaga l'eccezione e la risposta di
-  // errore della piattaforma non ha le intestazioni del sito (CSP, X-Robots-Tag). Atteso: 500 con le intestazioni.
-  it.fails('ASSETS che lancia un\'eccezione: risposta 500 con le intestazioni del sito', async () => {
+  // Difetto trovato dal tester (bassa gravità), corretto: se ASSETS lancia, prima l'eccezione usciva
+  // dalla funzione e la pagina d'errore della piattaforma non aveva le intestazioni del sito.
+  it('ASSETS che lancia un\'eccezione: risposta 500 con le intestazioni del sito', async () => {
     const env = envWith(PASSWORD, () => { throw new Error('boom') })
     const r = await worker.fetch(req('/', GOOD), env)
     expectHeaders(r, 'asset throws')
+    // Ritocco: verificati anche stato, cache e corpo senza dettagli (richiesti dalla correzione).
+    expect(r.status).toBe(500)
+    expect(r.headers.get('Cache-Control')).toBe('no-store')
+    expect(await r.text()).not.toMatch(/boom/)
+  })
+
+  it('ASSETS con promessa rifiutata o con un valore lanciato che non è un Error → 500, nessun log', async () => {
+    const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((m) => vi.spyOn(console, m))
+    const rejecting: WorkerEnv = { SITE_PASSWORD: PASSWORD, ASSETS: { fetch: () => Promise.reject('stringa') } }
+    const r = await worker.fetch(req('/', GOOD, 'HEAD'), rejecting)
+    expect(r.status).toBe(500)
+    expect(r.body).toBeNull()
+    expectHeaders(r, 'rejected')
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled()
+    vi.restoreAllMocks()
+  })
+})
+
+describe('L2 eccezioni dell\'intermediario', () => {
+  const PROXY = '/api/pvgis/v5_3/tmy?lat=41.9&lon=12.5&usehorizon=1&outputformat=json'
+
+  it('fetch di PVGIS che fallisce (rete) → resta il 502 dell\'intermediario, non il 500', async () => {
+    vi.stubGlobal('fetch', async () => { fetchCalls++; throw new TypeError('fetch failed') })
+    const r = await worker.fetch(req(PROXY, GOOD), envWith())
+    expect(fetchCalls).toBe(1)
+    expect(r.status).toBe(502)
+    expectHeaders(r, 'proxy 502')
+  })
+
+  it('fetch di PVGIS che lancia in modo sincrono → gestito dall\'intermediario (502), non 500', async () => {
+    vi.stubGlobal('fetch', () => { fetchCalls++; throw new Error('sincrono') })
+    const r = await worker.fetch(req(PROXY, GOOD), envWith())
+    expect(r.status).toBe(502)
+    expectHeaders(r, 'proxy sync')
+  })
+
+  it('handlePvgisProxy che lancia un\'eccezione imprevista → 500 con le intestazioni del sito', async () => {
+    vi.resetModules()
+    vi.doMock('./pvgisProxy.ts', async (importOriginal) => ({
+      ...(await importOriginal<typeof import('./pvgisProxy.ts')>()),
+      handlePvgisProxy: async () => { throw new Error('imprevisto') },
+    }))
+    try {
+      const { default: mockedWorker } = await import('./worker')
+      const r = await mockedWorker.fetch(req(PROXY, GOOD), envWith())
+      expect(r.status).toBe(500)
+      expect(r.headers.get('Cache-Control')).toBe('no-store')
+      expect(await r.text()).not.toMatch(/imprevisto/)
+      expectHeaders(r, 'proxy throws')
+    } finally {
+      vi.doUnmock('./pvgisProxy.ts')
+      vi.resetModules()
+    }
   })
 })
 
