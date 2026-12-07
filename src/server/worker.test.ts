@@ -1,11 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import fc from 'fast-check'
 import worker, {
-  AUTH_RATE_LIMIT_KEY,
   CONTENT_SECURITY_POLICY,
   PERMISSIONS_POLICY,
   ROBOTS_TXT,
-  type RateLimiter,
   type WorkerEnv,
 } from './worker'
 import { MAX_AUTHORIZATION_LENGTH, parseBasicAuthPassword } from './basicAuth'
@@ -27,7 +25,6 @@ const GOOD_AUTH = basic(`chiunque:${PASSWORD}`)
 
 interface FakeEnvOptions {
   password?: string | null
-  limiter?: RateLimiter
   assetResponse?: () => Response
 }
 
@@ -42,22 +39,7 @@ function fakeEnv(options: FakeEnvOptions = {}): { env: WorkerEnv; assetRequests:
     },
   }
   if (options.password !== null) env.SITE_PASSWORD = options.password ?? PASSWORD
-  if (options.limiter !== undefined) env.AUTH_RATE_LIMITER = options.limiter
   return { env, assetRequests }
-}
-
-/** Limite ai tentativi finto: registra le chiavi e risponde `success`. */
-function fakeLimiter(success: boolean | (() => Promise<{ success: boolean }>)): { limiter: RateLimiter; keys: string[] } {
-  const keys: string[] = []
-  return {
-    keys,
-    limiter: {
-      limit: async ({ key }) => {
-        keys.push(key)
-        return typeof success === 'boolean' ? { success } : success()
-      },
-    },
-  }
 }
 
 function request(path: string, init: RequestInit & { auth?: string } = {}): Request {
@@ -184,13 +166,6 @@ describe('worker: instradamento con la password giusta', () => {
     expectSiteHeaders(response, 'immutabile')
   })
 
-  it('il limite ai tentativi non viene consultato con la password giusta', async () => {
-    const { limiter, keys } = fakeLimiter(false)
-    const { env } = fakeEnv({ limiter })
-    const response = await worker.fetch(request('/', { auth: GOOD_AUTH }), env)
-    expect(response.status).toBe(200)
-    expect(keys).toEqual([])
-  })
 })
 
 describe('worker: password', () => {
@@ -288,42 +263,15 @@ describe('worker: password', () => {
   })
 })
 
-describe('worker: limite ai tentativi falliti', () => {
-  it('chiamato solo sui tentativi falliti con un\'intestazione presente, con la chiave fissa "auth-fail" (mai l\'IP, D14)', async () => {
-    const { limiter, keys } = fakeLimiter(true)
-    const { env } = fakeEnv({ limiter })
-    const headers = { 'CF-Connecting-IP': '192.0.2.1', 'X-Forwarded-For': '192.0.2.1' }
-    expect((await worker.fetch(request('/', { headers }), env)).status).toBe(401) // nessuna intestazione: non conta
-    expect(keys).toEqual([])
-    expect((await worker.fetch(request('/', { headers, auth: basic('u:no') }), env)).status).toBe(401)
-    expect((await worker.fetch(request('/', { headers, auth: 'garbage' }), env)).status).toBe(401)
-    expect((await worker.fetch(request('/', { headers, auth: GOOD_AUTH }), env)).status).toBe(200)
-    expect(keys).toEqual([AUTH_RATE_LIMIT_KEY, AUTH_RATE_LIMIT_KEY])
-    expect(AUTH_RATE_LIMIT_KEY).toBe('auth-fail')
-  })
-
-  it('limite superato → 429 senza corpo, no-store, con le intestazioni del sito; la password giusta passa ancora', async () => {
-    const { limiter } = fakeLimiter(false)
-    const { env } = fakeEnv({ limiter })
-    const response = await worker.fetch(request('/', { auth: basic('u:no') }), env)
-    expect(response.status).toBe(429)
-    expect(response.body).toBeNull()
-    expect(response.headers.get('Cache-Control')).toBe('no-store')
-    expect(response.headers.has('WWW-Authenticate')).toBe(false)
-    expectSiteHeaders(response, '429')
-    expect((await worker.fetch(request('/', { auth: GOOD_AUTH }), env)).status).toBe(200)
-  })
-
-  it('collegamento assente → nessuna chiamata, 401', async () => {
+describe('worker: nessun limite ai tentativi (scartato dal PO il 07/12/2026)', () => {
+  it('molti tentativi sbagliati → sempre 401, mai 429; poi la password giusta → 200', async () => {
     const { env } = fakeEnv()
-    expect(env.AUTH_RATE_LIMITER).toBeUndefined()
-    expect((await worker.fetch(request('/', { auth: basic('u:no') }), env)).status).toBe(401)
-  })
-
-  it('limite che fallisce (eccezione) → 401, accesso comunque negato', async () => {
-    const { limiter } = fakeLimiter(() => Promise.reject(new Error('guasto')))
-    const { env } = fakeEnv({ limiter })
-    expect((await worker.fetch(request('/', { auth: basic('u:no') }), env)).status).toBe(401)
+    expect('AUTH_RATE_LIMITER' in env).toBe(false)
+    for (let i = 0; i < 50; i++) {
+      const response = await worker.fetch(request('/', { auth: basic(`u:sbagliata-${i}-0123456789`) }), env)
+      expect(response.status, String(i)).toBe(401)
+    }
+    expect((await worker.fetch(request('/', { auth: GOOD_AUTH }), env)).status).toBe(200)
   })
 })
 
@@ -346,13 +294,6 @@ describe('worker: configurazione mancante', () => {
       }
     }
     expect(fetch).not.toHaveBeenCalled()
-  })
-
-  it('503: il limite ai tentativi non viene consultato', async () => {
-    const { limiter, keys } = fakeLimiter(false)
-    const { env } = fakeEnv({ password: 'corta', limiter })
-    expect((await worker.fetch(request('/', { auth: basic('u:x') }), env)).status).toBe(503)
-    expect(keys).toEqual([])
   })
 })
 
@@ -409,8 +350,7 @@ describe('worker: intestazioni di sicurezza', () => {
   it('il Worker non scrive nulla su console (nessun log, decisione del PO)', async () => {
     const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((m) => vi.spyOn(console, m))
     stubPvgis()
-    const { limiter } = fakeLimiter(false)
-    const { env } = fakeEnv({ limiter })
+    const { env } = fakeEnv()
     await worker.fetch(request('/'), env)
     await worker.fetch(request('/', { auth: basic('u:no') }), env)
     await worker.fetch(request(PROXY_PATH, { auth: GOOD_AUTH }), env)

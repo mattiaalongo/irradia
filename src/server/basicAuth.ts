@@ -10,12 +10,12 @@
 /**
  * Lunghezza minima della password del sito, in caratteri Unicode (D13).
  *
- * Motivo: la password è l'unico fattore e la condividono più persone, quindi non c'è un blocco per
- * utente; il limite ai tentativi di Cloudflare è approssimato e per località. NIST SP 800-63B
- * rev. 4 (2025, requisiti delle password) chiede almeno 15 caratteri per una password usata come
- * unico fattore (citazione a memoria: la pagina NIST non è raggiungibile dal cloud, 07/12/2026);
- * 20 dà margine. Una password casuale di 20 caratteri alfanumerici vale ≈ 119 bit
- * (20 · log2 62): indovinarla per tentativi via rete è fuori portata anche senza il limite.
+ * Motivo: la password è l'unico fattore, la condividono più persone e non c'è alcun limite ai
+ * tentativi (scartato dal PO il 07/12/2026, issue #77): tutta la protezione sta nell'entropia.
+ * Una password casuale di 20 caratteri vale 20 · log2 64 = 120 bit se base64url (64 simboli),
+ * 20 · log2 62 ≈ 119 bit se alfanumerica. Anche a un miliardo di tentativi al secondo, ben oltre
+ * ciò che una funzione via rete regge, servirebbero in media ~2^89 s (oltre 10^19 anni).
+ * Il minimo vale solo se la password è generata a caso (`docs/pubblicazione.md`), non scelta a mano.
  * Con un segreto più corto la funzione risponde 503 a tutto invece di esporre il sito.
  */
 export const MIN_PASSWORD_LENGTH = 20
