@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { checkWranglerConfig, parseJsonc } from './wrangler-config.ts'
+import { ALLOWED_TOP_LEVEL_KEYS, checkWranglerConfig, parseJsonc } from './wrangler-config.ts'
 
 const text = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8')
 const real = parseJsonc(text) as Record<string, unknown>
@@ -63,9 +63,60 @@ describe('wrangler.jsonc', () => {
     ['nome con dati personali', (c) => { c.name = 'irradia-mario' }],
     ['sezione env', (c) => { c.env = { staging: { observability: { enabled: true } } } }],
     ['route personalizzata', (c) => { c.routes = ['example.invalid/*'] }],
+    // Casi trovati accettati dal tester (prima della lista bianca).
+    ['observability.enabled stringa "false"', (c) => { c.observability = { enabled: 'false' } }],
+    ['observability.enabled 0', (c) => { c.observability = { enabled: 0 } }],
+    ['observability.enabled null', (c) => { c.observability = { enabled: null } }],
+    ['observability.enabled mancante', (c) => { c.observability = {} }],
+    ['observability non oggetto', (c) => { c.observability = false }],
+    ['logs.invocation_logs acceso', (c) => { c.observability = { enabled: false, logs: { invocation_logs: true } } }],
+    ['logs.enabled acceso', (c) => { c.observability = { enabled: false, logs: { enabled: true } } }],
+    ['logs.persist acceso', (c) => { c.observability = { enabled: false, logs: { enabled: false, persist: true } } }],
+    ['logs con destinazioni', (c) => { c.observability = { enabled: false, logs: { destinations: ['terzi'] } } }],
+    ['traces.enabled acceso', (c) => { c.observability = { enabled: false, traces: { enabled: true } } }],
+    ['traces.enabled stringa', (c) => { c.observability = { enabled: false, traces: { enabled: 'yes' } } }],
+    ['head_sampling_rate non numerico', (c) => { c.observability = { enabled: false, head_sampling_rate: '0' } }],
+    ['head_sampling_rate in logs non numerico', (c) => { c.observability = { enabled: false, logs: { head_sampling_rate: null } } }],
+    ['head_sampling_rate maggiore di 0', (c) => { c.observability = { enabled: false, head_sampling_rate: 1 } }],
+    ['not_found_handling single-page-application', (c) => { c.assets.not_found_handling = 'single-page-application' }],
+    ['not_found_handling 404-page', (c) => { c.assets.not_found_handling = '404-page' }],
+    ['not_found_handling mancante', (c) => { delete c.assets.not_found_handling }],
+    ['chiave non prevista in assets', (c) => { c.assets.html_handling = 'none' }],
+    ['segreto annidato in vars', (c) => { c.vars = { CONFIG: { db: { password: 'x' } } } }],
+    ['segreto in un elenco dentro vars', (c) => { c.vars = { LIST: [{ apiToken: 'x' }] } }],
+    ['define con __TILE_URL__', (c) => { c.define = { __TILE_URL__: '"https://tiles.invalid/{z}/{x}/{y}.png"' } }],
+    ['define non oggetto', (c) => { c.define = '__TILE_URL__' }],
+    ['triggers', (c) => { c.triggers = { crons: ['* * * * *'] } }],
+    ['kv_namespaces', (c) => { c.kv_namespaces = [{ binding: 'KV', id: 'x' }] }],
+    ['services', (c) => { c.services = [{ binding: 'S', service: 'altro' }] }],
+    ['tail_consumers', (c) => { c.tail_consumers = [{ service: 'log' }] }],
+    ['upload_source_maps', (c) => { c.upload_source_maps = true }],
+    ['placement', (c) => { c.placement = { mode: 'smart' } }],
+    ['compatibility_flags', (c) => { c.compatibility_flags = ['nodejs_compat'] }],
+    ['chiave sconosciuta futura', (c) => { c.new_log_sink = {} }],
+    ['chiave non prevista in secrets', (c) => { c.secrets.values = { SITE_PASSWORD: 'x' } }],
   ]
   it.each(cases)('rifiuta: %s', (_label, change) => {
     expect(checkWranglerConfig(mutated(change)).length).toBeGreaterThan(0)
+  })
+
+  it('ammette vars e define innocui', () => {
+    expect(checkWranglerConfig(mutated((c) => { c.vars = { SITE_TITLE: 'Irradia', NESTED: { color: 'blu' } } }))).toEqual([])
+    expect(checkWranglerConfig(mutated((c) => { c.define = { __BUILD_ID__: '"1"' } }))).toEqual([])
+  })
+
+  it('ammette observability spenta in dettaglio (logs/traces spenti, campionamento 0)', () => {
+    const quiet = mutated((c) => {
+      c.observability = { enabled: false, head_sampling_rate: 0, logs: { enabled: false, invocation_logs: false }, traces: { enabled: false } }
+    })
+    expect(checkWranglerConfig(quiet)).toEqual([])
+  })
+
+  it('lista bianca: tutte le chiavi del file vero sono ammesse e i messaggi non riportano valori', () => {
+    for (const key of Object.keys(real)) expect(ALLOWED_TOP_LEVEL_KEYS).toContain(key)
+    const problems = checkWranglerConfig(mutated((c) => { c.vars = { MY_TOKEN: 'valore-segreto-123' }; c.triggers = { crons: ['x'] } }))
+    expect(problems.join('\n')).not.toMatch(/valore-segreto-123/)
+    expect(problems.some((p) => p.includes('triggers'))).toBe(true)
   })
 
   it('rifiuta una configurazione che non è un oggetto', () => {

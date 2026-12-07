@@ -57,24 +57,75 @@ export function parseJsonc(text: string): unknown {
 type Obj = Record<string, unknown>
 const isObj = (value: unknown): value is Obj => typeof value === 'object' && value !== null && !Array.isArray(value)
 
+/**
+ * Chiavi ammesse al primo livello di `wrangler.jsonc`: **lista bianca**, non nera. Cloudflare
+ * aggiunge spesso nuove sezioni (destinazioni dei log, consumatori di eventi, collegamenti a
+ * servizi, pianificazioni): con una lista nera ogni novità passerebbe in silenzio, con la lista
+ * bianca qualunque chiave nuova fa fallire il test finché qualcuno non la valuta e la aggiunge qui.
+ * Esempi così rifiutati: `triggers` (esecuzioni pianificate), `kv_namespaces`, `d1_databases`,
+ * `r2_buckets`, `services`, `tail_consumers`, `logpush`, `upload_source_maps` (il codice sorgente
+ * caricato da Cloudflare), `placement`, `routes`, `env`, `compatibility_flags` (es. `nodejs_compat`).
+ * `vars` e `define` sono ammesse ma controllate sotto.
+ */
+export const ALLOWED_TOP_LEVEL_KEYS: readonly string[] = [
+  '$schema',
+  'name',
+  'main',
+  'compatibility_date',
+  'assets',
+  'observability',
+  'workers_dev',
+  'preview_urls',
+  'secrets',
+  'vars',
+  'define',
+]
+
+/** Chiavi ammesse in `assets` (lista bianca, stesso motivo). */
+export const ALLOWED_ASSETS_KEYS: readonly string[] = ['directory', 'binding', 'run_worker_first', 'not_found_handling']
+
+/** Chiavi ammesse in `secrets`. */
+export const ALLOWED_SECRETS_KEYS: readonly string[] = ['required']
+
 /** Nomi di variabili che somigliano a un segreto: non possono stare in `vars` (leggibili da tutti). */
 const SECRET_LIKE = /pass|pwd|token|secret|key|credential|auth|signature|private/i
 
-/** Valori `enabled: true` o campionamento acceso in qualunque punto di `observability`. */
+/**
+ * Vero se dentro `observability` c'è qualcosa che possa accendere log o tracce. Lista bianca dei
+ * valori: sono ammessi solo `false`, oggetti che contengono solo valori ammessi e
+ * `head_sampling_rate` numerico pari a 0. Qualunque `true` (es. `logs.invocation_logs`,
+ * `traces.enabled`), stringa, elenco (es. destinazioni di esportazione), `null` o campionamento
+ * non numerico o maggiore di 0 conta come acceso.
+ */
 function observabilityOn(value: unknown): boolean {
+  if (!isObj(value)) return true
+  return Object.entries(value).some(([key, v]) => {
+    if (key === 'head_sampling_rate') return typeof v !== 'number' || !(v === 0)
+    if (isObj(v)) return observabilityOn(v)
+    return v !== false
+  })
+}
+
+/** Vero se una chiave (a qualunque profondità) di `value` somiglia al nome di un segreto. */
+function hasSecretLikeKey(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(hasSecretLikeKey)
   if (!isObj(value)) return false
-  return Object.entries(value).some(
-    ([key, v]) => (key === 'enabled' && v === true) || (key === 'head_sampling_rate' && typeof v === 'number' && v > 0) || observabilityOn(v),
-  )
+  return Object.entries(value).some(([key, v]) => SECRET_LIKE.test(key) || hasSecretLikeKey(v))
 }
 
 /**
  * Elenco dei problemi di una configurazione (vuoto = in regola). I messaggi non contengono i
- * valori della configurazione, solo i nomi delle regole.
+ * valori della configurazione, solo i nomi delle regole e delle chiavi.
  */
 export function checkWranglerConfig(config: unknown): string[] {
   if (!isObj(config)) return ['La configurazione non è un oggetto.']
   const problems: string[] = []
+
+  for (const key of Object.keys(config)) {
+    if (!ALLOWED_TOP_LEVEL_KEYS.includes(key)) {
+      problems.push(`Chiave non ammessa al primo livello: ${key} (aggiungerla alla lista bianca solo dopo averla valutata).`)
+    }
+  }
 
   if (config.main !== 'src/server/worker.ts') problems.push('main deve essere src/server/worker.ts.')
   if (config.name !== 'irradia') problems.push('name deve essere "irradia" (nome neutro, senza dati personali).')
@@ -82,28 +133,40 @@ export function checkWranglerConfig(config: unknown): string[] {
     problems.push('compatibility_date deve essere una data fissa AAAA-MM-GG.')
   }
 
+  if (!isObj(config.assets)) problems.push('assets deve essere un oggetto.')
   const assets = isObj(config.assets) ? config.assets : {}
+  for (const key of Object.keys(assets)) {
+    if (!ALLOWED_ASSETS_KEYS.includes(key)) problems.push(`Chiave non ammessa in assets: ${key}.`)
+  }
   if (assets.directory !== './dist') problems.push('assets.directory deve essere ./dist.')
   if (assets.binding !== 'ASSETS') problems.push('assets.binding deve essere ASSETS (lo usa il Worker).')
   if (assets.run_worker_first !== true) {
     problems.push('assets.run_worker_first deve essere true (anche i file statici passano dalla password).')
+  }
+  if (assets.not_found_handling !== 'none') {
+    problems.push('assets.not_found_handling deve essere "none" (un indirizzo inesistente dà 404, non la pagina).')
   }
 
   if (config.preview_urls !== false) problems.push('preview_urls deve essere false.')
   if (config.workers_dev !== true) problems.push('workers_dev deve essere true (decisione D1).')
 
   // Nessun log, traccia o invio di eventi a terzi (D4).
-  if (config.observability === undefined) problems.push('observability deve essere dichiarata con enabled: false.')
-  if (observabilityOn(config.observability)) problems.push('observability (log, tracce, campionamento) deve restare spenta.')
-  for (const key of ['logpush', 'tail_consumers', 'traces']) {
-    if (config[key] !== undefined && config[key] !== false) problems.push(`${key} non deve essere attivo.`)
+  if (!isObj(config.observability) || config.observability.enabled !== false) {
+    problems.push('observability deve essere dichiarata con enabled: false (il booleano, non un altro valore).')
+  } else if (observabilityOn(config.observability)) {
+    problems.push('observability (log, tracce, campionamento, esportazioni) deve restare spenta.')
   }
 
   // Segreti: nessun valore nella configurazione (`vars` è pubblico), solo l'elenco dei nomi richiesti.
   if (config.vars !== undefined) {
     if (!isObj(config.vars)) problems.push('vars deve essere un oggetto.')
-    else for (const name of Object.keys(config.vars)) {
-      if (SECRET_LIKE.test(name)) problems.push('vars contiene una chiave che somiglia a un segreto (password, token, chiave…).')
+    else if (hasSecretLikeKey(config.vars)) {
+      problems.push('vars contiene una chiave che somiglia a un segreto (password, token, chiave…), anche annidata.')
+    }
+  }
+  if (config.secrets !== undefined && isObj(config.secrets)) {
+    for (const key of Object.keys(config.secrets)) {
+      if (!ALLOWED_SECRETS_KEYS.includes(key)) problems.push(`Chiave non ammessa in secrets: ${key}.`)
     }
   }
   const required = isObj(config.secrets) ? config.secrets.required : undefined
@@ -111,9 +174,14 @@ export function checkWranglerConfig(config: unknown): string[] {
     problems.push('secrets.required deve elencare SITE_PASSWORD.')
   }
 
-  // Sezioni `env` e collegamenti non previsti: ciascuno potrebbe aggirare le regole sopra.
-  if (config.env !== undefined) problems.push('Nessuna sezione env: le regole valgono per la configurazione principale.')
-  if (config.routes !== undefined || config.route !== undefined) problems.push('Nessuna route personalizzata prevista.')
+  // `__TILE_URL__` arriva al Worker solo da `scripts/deploy.ts` (stessa variabile della mappa): un
+  // valore fisso qui farebbe divergere CSP e mappa.
+  if (config.define !== undefined) {
+    if (!isObj(config.define)) problems.push('define deve essere un oggetto.')
+    else if (Object.keys(config.define).some((key) => key.includes('__TILE_URL__'))) {
+      problems.push('define non deve impostare __TILE_URL__ (lo passa scripts/deploy.ts).')
+    }
+  }
 
   return problems
 }
