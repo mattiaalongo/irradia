@@ -9,6 +9,13 @@ Cosa verrà pubblicato: l'app dietro **una password condivisa** (D13), non indic
 (D15), senza cookie e senza log (D4), su un indirizzo `https://irradia.<tuo-sottodominio>.workers.dev`
 (D1). Tutto il codice sta in questo repository; su Cloudflare non carichi nulla a mano.
 
+> ⚠️ **Fino all'unione della PR 3** (informativa privacy, nuovo piè di pagina, pagina delle
+> licenze, email di contatto) **l'indirizzo e la password del sito non si danno a nessuno**: il
+> sito online serve solo alla prova tecnica (per esempio, verificare che PVGIS accetti le richieste
+> che arrivano da Cloudflare). Motivo: fino ad allora il piè di pagina non cita Cloudflare e
+> mancano informativa, note di licenza di React e Leaflet e un contatto. Decisione del PO del
+> 07/12/2026 (issue #77).
+
 > Regola generale: **nessun segreto va scritto nel repository, in una issue, in una PR o in
 > una chat.** Si inseriscono solo nei campi protetti indicati sotto. Le impostazioni di sicurezza
 > (account, token, ambiente GitHub) le fai tu: né la sessione né gli agenti le toccano.
