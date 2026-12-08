@@ -1,6 +1,6 @@
 /**
  * Prova di funzionamento del sito appena pubblicato (fase 6, job `deploy` della CI): senza la
- * password, con richieste vere all'indirizzo pubblico (variabile `DEPLOY_URL`). Controlla ciò che il
+ * password, con richieste vere all'indirizzo pubblico (segreto `DEPLOY_URL` dell'ambiente `production`). Controlla ciò che il
  * Worker deve garantire a chiunque arrivi:
  * - pagina, file statico e indirizzo di un'altra cartella senza password → 401 con `WWW-Authenticate`
  *   (anche i file statici sono protetti: `run_worker_first`), `X-Robots-Tag`, CSP, `nosniff`,
