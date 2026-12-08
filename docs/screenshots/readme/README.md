@@ -24,7 +24,11 @@ conserva le versioni precedenti).
 4. **Tessere OpenStreetMap vere**, nel rispetto delle condizioni d'uso
    (operations.osmfoundation.org/policies/tiles): User-Agent e Referer del browser
    **non modificati**, solo la vista e lo zoom iniziali, nessun prescaricamento,
-   un solo scatto per immagine (in tutto alcune decine di tessere). Nell'ambiente
+   un solo scatto per immagine (in tutto alcune decine di tessere). **Mai spostare
+   o zoomare la mappa in automatico** (la politica d'uso conta come scaricamento in
+   blocco i browser automatici che lo fanno); meglio un solo contesto del browser
+   per tutte le immagini, così la cache è condivisa; rifare le schermate solo
+   quando l'interfaccia cambia. Nell'ambiente
    cloud servono `tile.openstreetmap.org` tra i siti consentiti e l'autorizzazione
    del PO.
 5. Prima dello scatto: tutte le tessere caricate, `document.fonts.ready`, nessuna

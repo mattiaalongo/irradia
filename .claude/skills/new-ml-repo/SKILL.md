@@ -124,7 +124,11 @@ commit, licenza, percorso nel repository e, se utile, l'**hash SHA-256**.
   il collegamento principale; la frase esatta va ricopiata dalla pagina ufficiale). Aggiungi che il
   progetto non è affiliato né approvato dall'ente.
 - **Mappe** (es. OpenStreetMap): attribuzione visibile sulla mappa; non salvare tessere nel
-  repository.
+  repository come file o cache. Le schermate dell'app con la mappa sono ammesse (per l'ODbL sono
+  "Produced Work"): attribuzione leggibile nell'immagine e accanto, con il collegamento a
+  openstreetmap.org/copyright e la menzione dell'Open Database License, ed eccezione in
+  `LICENSE`. Scattarle solo con le tessere della vista iniziale, senza spostare o zoomare in
+  automatico (politica d'uso delle tessere).
 - **Skill o testi copiati** (es. da `anthropics/skills`, Apache-2.0): tieni la loro
   `LICENSE.txt` accanto e controlla se il repository d'origine ha un file `NOTICE` da copiare.
 - **Librerie npm**: non stanno nel repository, ma **la build di produzione di solito toglie i

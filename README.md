@@ -30,7 +30,7 @@ The page has two looks, chosen with a switch: "Instrument" (default) and
 
 <img src="docs/screenshots/readme/a-phone-light-map.png" width="300" alt="Irradia on a phone: the map opened from the location section, with the annual estimate in a bar fixed at the bottom">
 
-<sub>All screenshots: Rome, default settings. Map tiles and data ©
+<sub>All screenshots: Rome, default settings, estimate computed from PVGIS data. Map tiles and data ©
 [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available
 under the Open Database License.</sub>
 
