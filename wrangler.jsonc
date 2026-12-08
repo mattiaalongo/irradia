@@ -1,0 +1,44 @@
+// Configurazione di pubblicazione su Cloudflare Workers (fase 6, issue #77).
+// Il file è JSONC: commenti e virgole finali ammessi. Verificato da `scripts/wrangler-config.test.ts`,
+// che fallisce se una regola di sicurezza qui sotto viene tolta. Nessun segreto in questo file:
+// `SITE_PASSWORD` si imposta solo sul Worker (docs/pubblicazione.md).
+// Documentazione: https://developers.cloudflare.com/workers/wrangler/configuration/
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+
+  // Nome neutro: diventa il primo pezzo dell'indirizzo <nome>.<sottodominio>.workers.dev.
+  "name": "irradia",
+
+  // La funzione che risponde a ogni richiesta (password, intestazioni, intermediario verso PVGIS).
+  "main": "src/server/worker.ts",
+
+  // Data di compatibilità del runtime: fissa, così il comportamento di Cloudflare non cambia da
+  // solo. 2026-11-19 = data della versione di workerd inclusa in wrangler 4.166.0 (la più recente
+  // che questo wrangler accetta). Si aggiorna a mano insieme a wrangler.
+  "compatibility_date": "2026-11-19",
+
+  // File statici dell'app (cartella della build di Vite).
+  // `run_worker_first: true`: ogni richiesta passa prima dalla funzione, quindi anche i file
+  // statici richiedono la password e ricevono le intestazioni di sicurezza (altrimenti Cloudflare
+  // li servirebbe direttamente, senza controllo).
+  // `not_found_handling: "none"`: l'app è una pagina sola, senza indirizzi interni; un indirizzo
+  // inesistente deve dare 404, non la pagina principale.
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "none",
+  },
+
+  // Nessun log né traccia (D4, issue #77): il piè di pagina promette di non registrare nulla.
+  "observability": { "enabled": false },
+
+  // Indirizzo <nome>.<sottodominio>.workers.dev attivo; indirizzi di anteprima per versione spenti
+  // (sarebbero altri indirizzi pubblici dello stesso codice).
+  "workers_dev": true,
+  "preview_urls": false,
+
+  // Il deploy si ferma se il segreto non esiste sul Worker (e il Worker comunque risponde 503
+  // senza password valida): mai un sito aperto per dimenticanza.
+  "secrets": { "required": ["SITE_PASSWORD"] },
+}

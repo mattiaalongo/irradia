@@ -142,3 +142,92 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  # Pubblicazione su Cloudflare Workers (fase 6, issue #77, decisione D3 del PO): solo dopo
+  # l'unione su `main` e solo se i tre controlli sopra sono verdi. Mai su una PR: la condizione
+  # `if` esclude ogni altro evento, e il codice di una PR non vede mai i segreti.
+  # Tutto il codice che gira qui è già in `package-lock.json` (wrangler compreso, versione esatta):
+  # nessuna action di terzi in più. Istruzioni per il PO in docs/pubblicazione.md.
+  deploy:
+    name: Deploy (Cloudflare)
+    needs: [controlli, commit-emails, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # L'ambiente `production` custodisce i segreti (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`)
+    # e le variabili (`DEPLOY_URL`, `TILE_URL` facoltativa): solo questo job li può leggere.
+    environment: production
+    permissions:
+      contents: read
+    # Un solo deploy alla volta e **mai annullato a metà**: interrompere `wrangler deploy` può
+    # lasciare il sito in uno stato incoerente. Un deploy in attesa viene sostituito da quello più
+    # recente (parte sempre l'ultimo `main`).
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      # Finché il PO non ha creato l'account e i segreti, il job **salta in verde** (nessun errore
+      # su `main`). I segreti sono nell'ambiente solo di questo passo, che non li stampa; l'indirizzo
+      # del sito (variabile `DEPLOY_URL`) viene oscurato nei log, che su un repository pubblico
+      # sono pubblici (wrangler lo stampa a fine deploy).
+      - name: Controlla la configurazione di pubblicazione
+        id: config
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DEPLOY_URL: ${{ vars.DEPLOY_URL }}
+        run: |
+          if [ -n "$DEPLOY_URL" ]; then
+            echo "::add-mask::$DEPLOY_URL"
+            echo "::add-mask::${DEPLOY_URL#https://}"
+          fi
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Deploy saltato::I segreti CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID non sono ancora nell'ambiente production (vedi docs/pubblicazione.md)."
+          fi
+
+      - name: Scarica il codice
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Prepara Node
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Installa le dipendenze
+        if: steps.config.outputs.enabled == 'true'
+        run: npm ci
+
+      # Stessa variabile per la mappa (build) e per la CSP del Worker (passo seguente): un valore non
+      # valido ferma qui la pubblicazione, il sito già online non cambia. Vuota = tessere OSM.
+      - name: Build
+        if: steps.config.outputs.enabled == 'true'
+        run: npm run build
+        env:
+          VITE_TILE_URL: ${{ vars.TILE_URL }}
+
+      # `npm run deploy` = scripts/deploy.ts → `wrangler deploy` del lock. Le credenziali stanno
+      # solo in questo passo. `SITE_PASSWORD` **non** è mai in CI: si imposta una volta sul Worker
+      # (`wrangler secret put`), e `secrets.required` in wrangler.jsonc ferma il deploy se manca.
+      # `WRANGLER_SEND_METRICS=false`: nessun dato di utilizzo inviato a Cloudflare da wrangler.
+      - name: Pubblica
+        if: steps.config.outputs.enabled == 'true'
+        run: npm run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VITE_TILE_URL: ${{ vars.TILE_URL }}
+          WRANGLER_SEND_METRICS: 'false'
+
+      # Prova di funzionamento sull'indirizzo pubblicato, senza password e senza toccare PVGIS
+      # (scripts/check-deploy.ts). Fallisce se la variabile DEPLOY_URL manca o non è https.
+      - name: Prova del sito pubblicato
+        if: steps.config.outputs.enabled == 'true'
+        run: node scripts/check-deploy.ts
+        env:
+          DEPLOY_URL: ${{ vars.DEPLOY_URL }}
