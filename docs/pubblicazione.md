@@ -32,12 +32,19 @@ Cosa verrà pubblicato: l'app dietro **una password condivisa** (D13), non indic
 3. **Attiva l'autenticazione a due fattori** (profilo → *Authentication* → *Two-factor
    authentication*, meglio con un'app di autenticazione; conserva i codici di recupero nel tuo
    gestore di password). *Motivo: chi entra nell'account può cambiare il codice pubblicato.*
-4. **Sottodominio `workers.dev`**: *Workers & Pages* → nella pagina compare "Your subdomain"
-   (o *Account Details*) → *Change*. Scegli un nome **neutro, senza il tuo nome né cognome**
-   (es. quello del progetto con qualche lettera casuale). *Motivo: l'indirizzo è
-   `irradia.<sottodominio>.workers.dev`, e finisce nei log pubblici della CI e nelle barre dei
-   browser; il sottodominio dell'account, una volta scelto, vale per tutti i Worker.*
-   Se la procedura guidata lo propone al primo deploy puoi sceglierlo anche allora.
+4. **Sottodominio `workers.dev`**: menu a sinistra *Compute* → *Workers e Pages*; nella colonna di
+   destra, riquadro **«Dettagli account»** → riga **«Sottodominio»** → **icona a matita**
+   (pannello in inglese: *Account details* → *Subdomain*). Cloudflare ne assegna uno da solo, che
+   può somigliare all'email di registrazione (così è successo l'08/12/2026): **cambialo** con un
+   nome **neutro, senza nome, cognome o iniziali** e non legato a un solo progetto (es. due parole
+   e qualche carattere casuale). *Motivo: l'indirizzo è `irradia.<sottodominio>.workers.dev` e
+   finisce nelle barre dei browser e in ogni link inoltrato; il sottodominio vale per tutti i
+   Worker dell'account, anche quelli futuri. È una scelta di privacy: le condizioni della
+   Developer Platform di Cloudflare (Service-Specific Terms, versione del 28/09/2026) vietano
+   sottodomini con termini ingannevoli o offensivi o con nomi di **altre** aziende,
+   organizzazioni o persone, non il proprio nome.* Meglio farlo prima del primo deploy, quando
+   nessun indirizzo è in uso; se lo cambi dopo, aggiorna anche il segreto `DEPLOY_URL` (sezione 4)
+   e l'indirizzo vecchio smette di funzionare.
 
 ## 2. Token API per la CI (permessi minimi)
 
@@ -78,23 +85,36 @@ il sito aperto).
 
    Stampa 32 caratteri. *Motivo: una password scelta a mano è più facile da indovinare; il
    sito è su Internet e chiunque può provare.* Salvala nel gestore di password.
-2. Impostala **sul Worker** (non su GitHub: la CI non deve mai conoscerla). Dalla cartella del
-   progetto, la prima volta:
+2. Impostala **sul Worker** (non su GitHub: la CI non deve mai conoscerla), **prima** di unire la
+   PR che pubblica. Non serve la cartella del progetto: si indica il nome del Worker. In
+   **PowerShell** su Windows usa `npx.cmd` (PowerShell blocca lo script `npx.ps1`; meglio non
+   cambiare la sua *Execution Policy*, che abbasserebbe la protezione di tutto il PC); su macOS e
+   Linux usa `npx` e, al posto della prima riga, `export WRANGLER_SEND_METRICS=false`. Un comando
+   alla volta:
 
    ```
-   npx wrangler login
-   npx wrangler secret put SITE_PASSWORD
+   $env:WRANGLER_SEND_METRICS="false"
+   npx.cmd wrangler@4.166.0 login
+   npx.cmd wrangler@4.166.0 secret put SITE_PASSWORD --name irradia
+   npx.cmd wrangler@4.166.0 logout
    ```
 
-   `wrangler login` apre il browser per autorizzare il tuo PC. `secret put` chiede il valore
-   in un campo nascosto: incollalo lì. Se il Worker non esiste ancora, wrangler dovrebbe
-   proporre di crearlo con quel segreto (rispondi sì). Se non lo propone, dal pannello:
-   *Workers & Pages* → *Create* → Worker vuoto chiamato `irradia`, poi *Settings* → *Variables
-   and Secrets* → *Add* → tipo **Secret**, nome `SITE_PASSWORD`.
+   - La prima riga spegne l'invio di statistiche d'uso di wrangler (vale solo per quella finestra).
+   - `@4.166.0` è la stessa versione fissata in `package.json` e controllata: senza numero `npx`
+     scaricherebbe l'ultima, non verificata. Alla prima esecuzione chiede di installarla: rispondi `y`.
+   - `login` apre il browser sulla pagina «Wrangler wants to access your account» di Cloudflare:
+     controlla che l'account in alto a destra sia quello dedicato e premi *Authorize* (accetti
+     l'informativa privacy di wrangler). Chiede circa 30 permessi: è normale, per questo subito
+     dopo si fa `logout`.
+   - `secret put` chiede se creare il Worker `irradia` (rispondi sì) e poi il valore in un campo
+     nascosto: incollalo lì, non sulla riga del comando.
+   - `logout` toglie al PC l'accesso ampio dato con `login`. Poi controlla in *My Profile* →
+     *Access Management* → *Connected Applications* che wrangler non compaia più.
+
    *Motivo dell'ordine: `wrangler.jsonc` richiede il segreto (`secrets.required`): il deploy
-   si ferma se manca, così il sito non può mai partire senza password.* Non provato nel cloud
-   (serve un account): se qualcosa differisce, segnalalo.
-3. Per cambiare la password in futuro ripeti `npx wrangler secret put SITE_PASSWORD`.
+   si ferma se manca, così il sito non può mai partire senza password.* Procedura provata dal PO
+   l'08/12/2026.
+3. Per cambiare la password in futuro ripeti `login`, `secret put` e `logout` come sopra.
    Il valore non si può rileggere da nessuna parte, solo sostituire.
 
 Il browser chiede utente e password: **l'utente può essere qualsiasi** (anche vuoto), conta
@@ -107,11 +127,15 @@ solo la password.
    *Motivo: nessun altro ramo, nemmeno per errore, potrà leggere i segreti.*
 3. *Environment secrets* → *Add secret*:
    - `CLOUDFLARE_API_TOKEN` = il token del passo 2;
-   - `CLOUDFLARE_ACCOUNT_ID` = l'ID account.
-4. *Environment variables* → *Add variable*:
+   - `CLOUDFLARE_ACCOUNT_ID` = l'ID account;
    - `DEPLOY_URL` = `https://irradia.<tuo-sottodominio>.workers.dev` (senza `/` finale). La
-     usa la prova di funzionamento; la CI **oscura** questo valore nei log. È una variabile
-     e non un segreto perché non dà accesso a nulla;
+     usa la prova di funzionamento. **Deve essere un segreto, non una variabile**: non dà accesso
+     a nulla, ma i log della CI sono pubblici e GitHub scrive in chiaro le variabili di un passo
+     prima di eseguirlo (al primo deploy, l'08/12/2026, l'indirizzo è comparso così nel log, poi
+     cancellato). I segreti sono oscurati ovunque. Se esiste anche una *variabile* `DEPLOY_URL`,
+     il deploy si ferma con un errore finché non la cancelli; se il segreto manca, si ferma prima
+     di pubblicare.
+4. *Environment variables* → *Add variable*:
    - (facoltativa) `TILE_URL` = indirizzo delle tessere della mappa, solo se un giorno non si
      userà più OpenStreetMap standard: `https://…/{z}/{x}/{y}.png`. Vuota = OpenStreetMap. Un
      valore non valido **ferma la pubblicazione** senza toccare il sito online. Cambiarla =

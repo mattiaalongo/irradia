@@ -154,8 +154,8 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # L'ambiente `production` custodisce i segreti (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`)
-    # e le variabili (`DEPLOY_URL`, `TILE_URL` facoltativa): solo questo job li può leggere.
+    # L'ambiente `production` custodisce i segreti (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`,
+    # `DEPLOY_URL`) e la variabile facoltativa `TILE_URL`: solo questo job li può leggere.
     environment: production
     permissions:
       contents: read
@@ -167,26 +167,46 @@ jobs:
       cancel-in-progress: false
     steps:
       # Finché il PO non ha creato l'account e i segreti, il job **salta in verde** (nessun errore
-      # su `main`). I segreti sono nell'ambiente solo di questo passo, che non li stampa; l'indirizzo
-      # del sito (variabile `DEPLOY_URL`) viene oscurato nei log, che su un repository pubblico
-      # sono pubblici (wrangler lo stampa a fine deploy).
+      # su `main`). I segreti sono nell'ambiente solo di questo passo, che non li stampa.
+      # L'indirizzo del sito è un **segreto** (`secrets.DEPLOY_URL`), non una variabile: GitHub scrive
+      # nel log l'elenco `env:` di ogni passo **prima** di eseguirlo, quindi un `::add-mask::` arriva
+      # troppo tardi per quel passo e una variabile comparirebbe in chiaro nel log pubblico (successo
+      # al primo deploy, 08/12/2026: log cancellati). I segreti sono oscurati ovunque fin dall'inizio.
+      # `::add-mask::` resta per la forma senza `https://` (wrangler può stamparla).
       - name: Controlla la configurazione di pubblicazione
         id: config
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          DEPLOY_URL: ${{ vars.DEPLOY_URL }}
+          DEPLOY_URL: ${{ secrets.DEPLOY_URL }}
         run: |
           if [ -n "$DEPLOY_URL" ]; then
             echo "::add-mask::$DEPLOY_URL"
             echo "::add-mask::${DEPLOY_URL#https://}"
           fi
           if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            # Senza indirizzo la prova finale non si può fare: ci si ferma prima di pubblicare.
+            if [ -z "$DEPLOY_URL" ]; then
+              echo "::error title=DEPLOY_URL mancante::Aggiungi il segreto DEPLOY_URL all'ambiente production (vedi docs/pubblicazione.md)."
+              exit 1
+            fi
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"
             echo "::notice title=Deploy saltato::I segreti CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID non sono ancora nell'ambiente production (vedi docs/pubblicazione.md)."
           fi
+
+      # Se esiste ancora una *variabile* DEPLOY_URL (com'era prima), ci si ferma prima di pubblicare:
+      # va cancellata, perché chi la rimettesse in un `env:` la stamperebbe in chiaro. Il valore non
+      # entra in un `env:` né in un comando: lo legge solo la condizione `if:`, che GitHub non scrive
+      # nel log con i valori, salvo il log di debug (`ACTIONS_STEP_DEBUG` o "Re-run with debug
+      # logging"), dove le variabili, a differenza dei segreti, non sono oscurate: anche per questo la
+      # variabile va cancellata.
+      - name: Nessuna variabile DEPLOY_URL in chiaro
+        if: vars.DEPLOY_URL != ''
+        run: |
+          echo "::error title=Variabile DEPLOY_URL da cancellare::DEPLOY_URL deve essere solo un segreto dell'ambiente production: cancella la variabile con lo stesso nome (vedi docs/pubblicazione.md)."
+          exit 1
 
       - name: Scarica il codice
         if: steps.config.outputs.enabled == 'true'
@@ -225,9 +245,9 @@ jobs:
           WRANGLER_SEND_METRICS: 'false'
 
       # Prova di funzionamento sull'indirizzo pubblicato, senza password e senza toccare PVGIS
-      # (scripts/check-deploy.ts). Fallisce se la variabile DEPLOY_URL manca o non è https.
+      # (scripts/check-deploy.ts). Fallisce se il segreto DEPLOY_URL manca o non è https.
       - name: Prova del sito pubblicato
         if: steps.config.outputs.enabled == 'true'
         run: node scripts/check-deploy.ts
         env:
-          DEPLOY_URL: ${{ vars.DEPLOY_URL }}
+          DEPLOY_URL: ${{ secrets.DEPLOY_URL }}
