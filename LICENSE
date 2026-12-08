@@ -21,7 +21,7 @@ THIRD_PARTY_NOTICES.md:
   text in that folder);
 - the PVGIS data saved in src/engine/__fixtures__/ (PVGIS, European
   Commission Joint Research Centre; free use with acknowledgement of the
-  source).
+  source, without suggesting endorsement by the European Commission).
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,

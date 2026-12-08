@@ -216,10 +216,10 @@ test.describe('tastiera', () => {
         : circolariEtichette.includes(e) ? [slider(page, e), campo(page, e)] : [campo(page, e), slider(page, e)],
     )
 
-    // La mappa (contenitore, due pulsanti di zoom, link all'attribuzione) precede i campi:
-    // si parte dall'ultimo suo controllo, così il primo Tab arriva al primo parametro.
-    // (La prova della mappa è in mappa.spec.ts.)
-    const attribuzione = page.getByRole('link', { name: 'OpenStreetMap' })
+    // La mappa (contenitore, due pulsanti di zoom, due link all'attribuzione) precede i campi:
+    // si parte dall'ultimo suo controllo («Segnala un errore nella mappa», D19), così il primo Tab
+    // arriva al primo parametro. (La prova della mappa è in mappa.spec.ts.)
+    const attribuzione = page.getByRole('link', { name: 'Segnala un errore nella mappa' })
     await expect(attribuzione).toBeVisible()
     await attribuzione.focus()
     for (const controllo of ordine) {

@@ -53,8 +53,9 @@ test('390 px: nessuno scorrimento orizzontale e ultima riga non sotto la barra f
   expect(m[0]).toBeLessThanOrEqual(m[1])
 
   const ultima = sezione(page).locator('.method-body p').last()
+  // Dopo la sezione c'è il piè di pagina: non si scorre più in fondo alla pagina, ma fino all'ultima riga
+  // (`scroll-padding-bottom` la tiene sopra la barra).
   await ultima.scrollIntoViewIfNeeded()
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
   await expect(ultima).toBeInViewport({ ratio: 1 })
   const b = await page.getByTestId('sticky-total').boundingBox()
   const r = await ultima.boundingBox()
@@ -73,7 +74,7 @@ for (const width of [360, 412]) {
     const m = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth])
     expect(m[0]).toBeLessThanOrEqual(m[1])
     const ultima = sezione(page).locator('.method-body p').last()
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    await ultima.scrollIntoViewIfNeeded()
     await expect(ultima).toBeInViewport({ ratio: 1 })
     const b = await page.getByTestId('sticky-total').boundingBox()
     const r = await ultima.boundingBox()

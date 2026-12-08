@@ -75,7 +75,7 @@ h1, h2, h3, p, ul { margin: 0; }
 main {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 28px 16px 32px;
+  padding: 28px 16px 0;
 }
 @media (min-width: 820px) { main { padding-inline: 32px; } }
 
@@ -239,6 +239,7 @@ h2 { font: 600 20px/1.2 var(--font-num); }
 .hero-note { margin-top: 12px; max-width: 62ch; font-size: 14.5px; line-height: 1.45; color: var(--ink2); }
 .chartsheet { margin-top: 20px; }
 
+.source a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
 .source { margin-top: 14px; max-width: 62ch; font-size: 14.5px; line-height: 1.45; color: var(--ink2); }
 
 /* Grafico mensile */
@@ -308,8 +309,9 @@ summary:focus-visible { outline-offset: -3px; }
 @media (max-width: 819px) {
   :root { --sticky-h: 64px; }
   html { scroll-padding-bottom: calc(var(--sticky-h) + env(safe-area-inset-bottom) + 16px); }
-  /* Spazio sotto il contenuto: nulla (né il focus da tastiera, né il piè di pagina) finisce sotto la barra. */
-  main { padding-bottom: calc(32px + var(--sticky-h) + env(safe-area-inset-bottom)); }
+  /* Spazio sotto il contenuto: nulla (né il focus da tastiera, né il piè di pagina) finisce sotto la barra.
+     Sta sul <body> perché il piè di pagina è fuori da <main> (landmark «contentinfo»). */
+  body { padding-bottom: calc(var(--sticky-h) + env(safe-area-inset-bottom)); }
   .sticky-total {
     display: flex;
     align-items: center;
@@ -337,10 +339,17 @@ summary:focus-visible { outline-offset: -3px; }
   .sticky-old { color: var(--plate-mute); }
 }
 
-/* Piè di pagina con la privacy. */
-.site-footer { margin-top: 8px; padding-top: 20px; border-top: 1px solid var(--hair); }
+/* Piè di pagina (privacy, avvertenza, collegamenti): fuori da <main>, stessa larghezza e stessi margini. */
+.site-footer { max-width: 1180px; margin: 0 auto; padding: 0 16px 32px; }
+@media (min-width: 820px) { .site-footer { padding-inline: 32px; } }
+.site-footer-inner { margin-top: 8px; padding-top: 20px; border-top: 1px solid var(--hair); }
 .site-footer p { max-width: 78ch; font-size: 14.5px; line-height: 1.5; color: var(--ink2); }
+.site-footer p + p { margin-top: 10px; }
 .site-footer strong { color: var(--ink); }
+/* Collegamenti sempre sottolineati (non solo dal colore, WCAG 1.4.1); anello di focus come gli altri comandi. */
+.site-footer a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
+.site-footer a:hover { text-decoration-thickness: 2px; }
+.site-footer a:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; border-radius: 2px; }
 
 /* Mappa della posizione */
 .map-toggle, .reload-button {

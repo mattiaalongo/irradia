@@ -9,12 +9,14 @@ Cosa verrà pubblicato: l'app dietro **una password condivisa** (D13), non indic
 (D15), senza cookie e senza log (D4), su un indirizzo `https://irradia.<tuo-sottodominio>.workers.dev`
 (D1). Tutto il codice sta in questo repository; su Cloudflare non carichi nulla a mano.
 
-> ⚠️ **Fino all'unione della PR 3** (informativa privacy, nuovo piè di pagina, pagina delle
-> licenze, email di contatto) **l'indirizzo e la password del sito non si danno a nessuno**: il
-> sito online serve solo alla prova tecnica (per esempio, verificare che PVGIS accetti le richieste
-> che arrivano da Cloudflare). Motivo: fino ad allora il piè di pagina non cita Cloudflare e
-> mancano informativa, note di licenza di React e Leaflet e un contatto. Decisione del PO del
-> 07/12/2026 (issue #77).
+> **Chi può conoscere il sito.** Fino all'unione della PR 3 della fase 6 (#86: informativa sulla
+> privacy, nuovo piè di pagina, pagina delle licenze, email di contatto) indirizzo e password non
+> si davano a nessuno (decisione del PO del 07/12/2026, issue #77). Dopo l'unione e la verifica del
+> passo 6.4 il sito **si può far conoscere a chi chiede l'accesso** (il contatto è in
+> `.github/SECURITY.md` e nel piè di pagina): indirizzo e password si danno a una persona alla
+> volta, in privato. La password resta: il sito è dimostrativo e non indicizzato (D15). Il nome
+> del sito non è segreto (D21: lo vedono OpenStreetMap nel Referer e PVGIS nell'intestazione
+> `CF-Worker`), la protezione è solo la password.
 
 > Regola generale: **nessun segreto va scritto nel repository, in una issue, in una PR o in
 > una chat.** Si inseriscono solo nei campi protetti indicati sotto. Le impostazioni di sicurezza
@@ -179,6 +181,31 @@ di anteprima per versione (`preview_urls: false`). Dopo il primo deploy, in *Wor
    dopo averla inserita deve comparire l'app, con la mappa e il calcolo (che scarica i dati da
    PVGIS attraverso il Worker).
 3. Controlla in *Workers & Pages* → `irradia` che non compaiano log di richieste.
+4. **Pagine documento, dopo il primo deploy che le contiene (PR 3 della fase 6)**, a mano:
+   - nel browser, con la password: dal piè di pagina apri **«Informativa sulla privacy»** e
+     **«Licenze»**. Ognuna deve aprirsi **in una nuova scheda** (l'app resta aperta con i valori
+     inseriti), con l'aspetto «Strumento» (D9c), il nome del titolare e l'email di contatto
+     scritti per intero (nessun testo tra `%`), e la pagina delle licenze deve elencare React,
+     React DOM, scheduler, Leaflet, Vite, Rolldown e i caratteri;
+   - senza password (sostituisci l'indirizzo):
+
+     ```
+     curl -si https://irradia.<tuo-sottodominio>.workers.dev/informativa | head -20
+     curl -si https://irradia.<tuo-sottodominio>.workers.dev/licenze | head -20
+     ```
+
+     entrambe devono rispondere `HTTP/2 401`, come la pagina principale;
+   - il vecchio indirizzo con l'estensione deve **reindirizzare** all'indirizzo senza
+     estensione mantenendo le nostre intestazioni. Con la password (scritta nella finestra, non
+     sulla riga del comando: `-u x` la chiede senza mostrarla):
+
+     ```
+     curl -si -u x https://irradia.<tuo-sottodominio>.workers.dev/informativa.html | head -20
+     ```
+
+     deve mostrare un codice 3xx con `Location` che termina con `/informativa`, e anche `X-Robots-Tag: noindex`
+     e `Content-Security-Policy`. Se mancano, il reindirizzamento non passa dal Worker: fermati
+     e scrivi al Technical Leader.
 
 ## Limiti e promemoria
 

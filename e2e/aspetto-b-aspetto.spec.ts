@@ -615,7 +615,7 @@ test('piè di pagina: dice che si salva solo l\'aspetto scelto; leggibile in A e
   const b = await testo()
   expect(b).toBe(a)
   expect(a).toContain('non usa cookie')
-  expect(a).toContain('una sola informazione: l\'aspetto della pagina')
+  expect(a).toContain('solo l\'aspetto della pagina')
   expect(a).toContain('Strumento o Giornata di sole')
   expect(a).toContain('PVGIS')
   expect(a).toContain('OpenStreetMap')
