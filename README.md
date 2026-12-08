@@ -61,8 +61,8 @@ website shows the average of all years. In Milan, for example, the typical year 
 about 4 % sunnier than the average. This is not an error of the engine, and the app
 says so under the total.
 
-**Testing:** 875 unit and property-based tests (Vitest, and fast-check with a fixed
-seed) and 470 browser tests (Playwright) on the production build, all run in
+**Testing:** 878 unit and property-based tests (Vitest, and fast-check with a fixed
+seed) and 498 browser tests (Playwright) on the production build, all run in
 continuous integration (CI) on every change.
 
 ## How this project is built
