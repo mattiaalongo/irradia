@@ -9,6 +9,9 @@ import {
   PVGIS_PROXY_USER_AGENT_DEV,
 } from './src/server/pvgisProxy.ts'
 import { resolveTileUrl } from './src/shared/tiles.ts'
+import { CONTACT_EMAIL, CONTROLLER_NAME } from './src/shared/contact.ts'
+import { htmlPlaceholdersPlugin } from './scripts/html-placeholders.ts'
+import { LICENSE_JSON_FILE, licencePagePlugin } from './scripts/licence-page.ts'
 
 /**
  * Intermediario verso PVGIS per `npm run dev` e `npm run preview`.
@@ -64,7 +67,30 @@ function pvgisProxyPlugin(): Plugin {
 
 // https://vite.dev/config/  —  https://vitest.dev/config/
 export default defineConfig({
-  plugins: [react(), pvgisProxyPlugin()],
+  plugins: [
+    react(),
+    pvgisProxyPlugin(),
+    // Nome del titolare ed email nelle pagine HTML, da `src/shared/contact.ts` (unico punto).
+    htmlPlaceholdersPlugin({ IRRADIA_CONTROLLER: CONTROLLER_NAME, IRRADIA_EMAIL: CONTACT_EMAIL }),
+    // Completa `licenze.html` con le licenze dei pacchetti nel JS, dei caratteri e del codice di
+    // supporto di Vite e Rolldown (decisione D18); la radice serve a leggere `licenses/` e `node_modules/`.
+    licencePagePlugin(import.meta.dirname),
+  ],
+  build: {
+    // Tre pagine: l'app e due pagine documento statiche senza JavaScript (decisione D9), servite
+    // da Cloudflare come `/informativa` e `/licenze`. In Vite 8 l'opzione si chiama
+    // `rolldownOptions` (`rollupOptions` è un alias deprecato, vedi i tipi di vite 8.3.8).
+    rolldownOptions: {
+      input: {
+        index: 'index.html',
+        informativa: 'informativa.html',
+        licenze: 'licenze.html',
+      },
+    },
+    // JSON con le licenze dei pacchetti finiti nel JS: lo legge e poi lo toglie
+    // `licencePagePlugin`, quindi non viene pubblicato.
+    license: { fileName: LICENSE_JSON_FILE },
+  },
   // Indirizzo delle tessere della mappa (D7): variabile di build `VITE_TILE_URL`, validata qui (un
   // valore non valido fa fallire la build). La stessa variabile alimenta la CSP del Worker con
   // `scripts/deploy.ts`; dettagli in `src/shared/tiles.ts`. Letta da `process.env`, non dai file

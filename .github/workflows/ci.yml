@@ -71,6 +71,12 @@ jobs:
       - name: Dimensione del JS iniziale
         run: npm run size
 
+      # Pagine documento statiche (fase 6, #77): informativa e licenze senza JavaScript, licenze
+      # complete (pacchetti del lock, caratteri, Vite e Rolldown), nessun segnaposto rimasto e
+      # nessun file `.vite/` da pubblicare. Controlla il risultato della build appena fatta.
+      - name: Pagine documento
+        run: npm run check:pages
+
   # Controllo degli indirizzi email nei commit (decisione del PO del 18/11/2026):
   # il repository diventerà pubblico, l'email personale del PO non deve rientrare nella storia.
   # Job separato e senza `npm ci`: lo script usa solo moduli di Node, quindi non
