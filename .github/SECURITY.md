@@ -8,7 +8,7 @@ and choose **Report a vulnerability**.
 
 If you cannot use GitHub's private reporting, write to this address instead:
 
-Contact email: `[EMAIL DEDICATA]`
+Contact email: `mattialongo.lab@protonmail.com`
 
 GitHub's private reporting remains the preferred channel.
 

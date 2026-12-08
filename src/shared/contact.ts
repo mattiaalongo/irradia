@@ -12,6 +12,6 @@
 // Modulo senza dipendenze, come gli altri di `src/shared`.
 
 // ↓↓↓ Sostituisci solo il testo tra apici (lascia gli apici e il punto e virgola). ↓↓↓
-export const CONTROLLER_NAME = '[NOME]'
-export const CONTACT_EMAIL = '[EMAIL DEDICATA]'
+export const CONTROLLER_NAME = 'Mattia Longo'
+export const CONTACT_EMAIL = 'mattialongo.lab@protonmail.com'
 // ↑↑↑ Ricorda di scrivere la stessa email anche in .github/SECURITY.md. ↑↑↑
