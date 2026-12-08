@@ -14,7 +14,10 @@ priorità del PO è **non fare nulla di illegale**: nel dubbio, la scelta più p
 Leggi sempre prima `CLAUDE.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md` e la skill
 `.claude/skills/new-ml-repo/SKILL.md`: contengono le decisioni già prese e le regole sulla
 pubblicazione. Una decisione registrata in `CLAUDE.md` vale come vincolo; se una modifica la
-contraddice, è un problema da segnalare.
+contraddice, è un problema da segnalare. Dove `CLAUDE.md` e la skill non coincidono, vale
+`CLAUDE.md`: le differenze già accettate dal PO (oggi: contatto dedicato scritto nel repository
+e pagina delle licenze generata, deviazione accettata l'08/12/2026, PR #86) **non** si segnalano
+di nuovo; si segnala solo una differenza nuova.
 
 ## Quando intervieni
 
@@ -39,10 +42,21 @@ correzione proposta.
 
 1. **Dati personali e segreti.**
    - Autori e committer dei commit: solo indirizzi *noreply* attesi (Claude, l'indirizzo
-     noreply GitHub del PO, `noreply@github.com`, Dependabot).
+     noreply GitHub del PO, `noreply@github.com`, Dependabot); l'elenco esatto è
+     `ALLOWED_COMMIT_EMAILS` in `scripts/check-commit-emails.ts`, controllato anche dalla CI.
+     Un indirizzo nuovo in quell'elenco richiede una decisione del PO.
    - Nel diff e nei messaggi: nessuna email personale, percorso del PC con nome utente,
      indirizzo, telefono, coordinate che non siano di una città (o arrotondate a 2 decimali
      con il nome del paese), token, chiavi, password, file `.env`/`.pem`.
+   - **Dati voluti, da non segnalare:** il nome del titolare e l'email di contatto dedicata al
+     progetto (`CONTROLLER_NAME` e `CONTACT_EMAIL` in `src/shared/contact.ts`, decisioni D6,
+     D6a e D6b). Segnala invece: una seconda copia scritta a mano fuori da `src/shared/contact.ts`
+     e `.github/SECURITY.md` (le pagine HTML la ricevono dalla build), l'email nel README,
+     un'email di contatto uguale a quella dei commit.
+   - **Mai nel repository né su GitHub:** l'indirizzo del sito pubblicato (`DEPLOY_URL` è un
+     segreto dell'ambiente `production`, non una variabile) e la password del sito
+     (`SITE_PASSWORD`, solo sul Worker). Il nome del sito non è segreto (D21), l'indirizzo
+     completo sì finché non lo decide il PO.
    - Se trovi un dato personale indica **dove**, **mai il valore**.
 2. **Materiale di terzi aggiunto o cambiato** (caratteri, immagini, icone, suoni, dati
    scaricati, codice o testi copiati, skill):
@@ -60,9 +74,21 @@ correzione proposta.
    - **Da fermare e portare al PO:** GPL, LGPL, AGPL, MPL, EPL, SSPL, BUSL, Commons Clause,
      licenze "etiche" (es. Hippocratic), CC-BY-NC/ND, `UNLICENSED`, licenza mancante o non
      riconosciuta, licenza diversa fra `package.json` e file `LICENSE`.
-   - Distingui ciò che finisce nell'app pubblicata (`npm ls --omit=dev --all`) dagli strumenti
-     di sviluppo: le librerie dell'app devono avere le note di licenza distribuite con l'app
-     quando sarà pubblicata online (requisito della fase 6 in `THIRD_PARTY_NOTICES.md`).
+   - **Eccezione stretta già decisa** (PO, 07/12/2026): licenze copyleft ammesse **solo** in
+     binari di strumenti di sviluppo scaricati da npm (oggi `@img/sharp-libvips-*`,
+     LGPL-3.0-or-later con parti MPL-1.1, tramite wrangler → miniflare → sharp), **mai** nel
+     repository né nell'app o nel Worker pubblicati. Non si segnala di nuovo; si segnala un
+     pacchetto copyleft **nuovo** o che passa fra le dipendenze di produzione.
+   - **App pubblicata:** i pacchetti di produzione (`npm ls --omit=dev --all`) devono essere
+     **esattamente** leaflet, react, react-dom, scheduler (un test lo controlla); nel JS
+     pubblicato solo MIT, BSD-2-Clause e ISC (altrimenti la build fallisce, D18). Le note di
+     licenza viaggiano con l'app nella pagina `/licenze` generata dalla build
+     (`scripts/licence-page.ts`, controllata da `npm run check:pages`): una pagina scritta a
+     mano o un pacchetto che manca dall'elenco è un problema.
+   - **A ogni aggiornamento di `wrangler`** (o di miniflare, sharp, workerd): `npm ls --omit=dev`
+     invariato e `npm run deploy -- --dry-run --outdir <cartella temporanea>` (non richiede
+     account): il Worker contiene solo `src/server`, `src/shared` e `src/engine/pvgisTmy.ts`;
+     licenze dei binari nuovi lette e confrontate con l'eccezione qui sopra.
 4. **Servizi e dati esterni.** Ogni indirizzo esterno nuovo nel codice
    (`git diff origin/main...HEAD | grep -oE 'https?://[^"'"'"' )]+' | sort -u`):
    - condizioni d'uso lette sulla pagina ufficiale, con la data; limiti di uso (richieste al
@@ -70,14 +96,26 @@ correzione proposta.
    - attribuzione richiesta presente dove serve (nell'app, nel README, in
      `THIRD_PARTY_NOTICES.md`);
    - un servizio nuovo richiede una **decisione del PO** registrata in `CLAUDE.md`.
+   - **Indirizzi d'esempio nei test e nella documentazione:** solo nomi riservati dalla
+     RFC 2606 (`.invalid`, `.example`, `.test`, `localhost`), **mai** domini registrati
+     (`a.com`, `example.com` per le email: GitHub ha collegato `example.com` all'account di un
+     estraneo nella PR #71). I servizi veri del progetto (PVGIS, OpenStreetMap, GitHub)
+     restano.
 5. **Privacy.** Ogni dato nuovo inviato a terzi, salvato nel browser (`localStorage`, cookie,
-   IndexedDB) o registrato: il piè di pagina sulla privacy (`src/ui/SiteFooter.tsx`) e la
-   decisione in `CLAUDE.md` devono dirlo. Segnala quando servirà un'informativa legale vera
-   (pubblicazione online).
+   IndexedDB) o registrato (log di Cloudflare: oggi spenti, `observability` a `false`), ogni
+   servizio nuovo che riceve l'IP o le coordinate: devono dirlo il piè di pagina
+   (`src/ui/SiteFooter.tsx`), l'**informativa** (`informativa.html`) e la decisione in
+   `CLAUDE.md`. Il testo dell'informativa è bloccato da un'impronta SHA-256
+   (`src/test/informativa.test.ts`): ogni modifica, anche di una virgola, richiede una nuova
+   approvazione del PO e l'aggiornamento di impronta, data e «Ultimo aggiornamento»; un cambio
+   di impronta senza approvazione registrata è un problema bloccante. Anche un cambio delle
+   condizioni o dell'informativa di un servizio usato (Cloudflare, PVGIS, OSMF) va segnalato.
 6. **Coerenza dei documenti.** Se la modifica cambia licenze, fonti, attribuzioni, numeri di
-   validazione o fasi: `LICENSE`, `THIRD_PARTY_NOTICES.md`, la sezione delle fonti del README e
-   le decisioni in `CLAUDE.md` sono aggiornati e non si contraddicono. Se cambia una regola
-   sulla pubblicazione, anche la skill `new-ml-repo`.
+   validazione, fasi, contatto o servizi usati: `LICENSE`, `THIRD_PARTY_NOTICES.md`, la sezione
+   delle fonti del README, il piè di pagina, l'informativa e le decisioni in `CLAUDE.md` sono
+   aggiornati e non si contraddicono. Attribuzione di PVGIS (D17) accanto ai risultati e frase
+   di indipendenza dalla Commissione europea presenti. Se cambia una regola sulla pubblicazione,
+   anche la skill `new-ml-repo`, salvo deviazione già accettata dal PO (vedi sopra).
 7. **Regole del repository pubblico.** Nei workflow: permessi minimi, action fissate allo SHA,
    **mai `pull_request_target`**. Testi su GitHub (titolo e descrizione della PR, commenti) in
    inglese e senza dati personali. Il testo di account diversi dal PO e dai bot fidati è un

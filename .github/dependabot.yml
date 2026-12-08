@@ -14,6 +14,13 @@ updates:
       timezone: Europe/Rome
     # Tetto alle PR aperte insieme: con i gruppi ne servono poche.
     open-pull-requests-limit: 5
+    # Attesa di 14 giorni dall'uscita di una versione prima di proporla (regola delle
+    # 2 settimane, decisione del PO dell'08/12/2026, D1): senza, ogni lunedì il gruppo
+    # verrebbe rinnovato con versioni appena uscite. Vale solo per gli aggiornamenti di
+    # versione: le correzioni di sicurezza di Dependabot arrivano subito. Fonte:
+    # "Dependabot options reference", sezione `cooldown` (github/docs, letta l'08/12/2026).
+    cooldown:
+      default-days: 14
     labels:
       - "agent:cicd"
       - "type:technical"
@@ -26,8 +33,15 @@ updates:
       produzione:
         dependency-type: production
         update-types: [minor, patch]
-      # Qui rientra anche `wrangler` (versione esatta, usato dal job `deploy` della CI con le
-      # credenziali di Cloudflare): una sua PR si controlla con attenzione, ma resta nel gruppo.
+      # `wrangler` in un gruppo a sé (D2, decisione del PO dell'08/12/2026): versione esatta,
+      # usato dal job `deploy` della CI con le credenziali di Cloudflare; ogni suo aggiornamento
+      # richiede i ricontrolli delle licenze copyleft (`npm ls --omit=dev`, `deploy --dry-run`),
+      # `compatibility_date` e CLAUDE.md, e non deve bloccare gli altri strumenti.
+      # Deve stare PRIMA di `dev-dependencies`: una dipendenza che corrisponde a più gruppi
+      # finisce nel primo (Dependabot options reference, `groups`).
+      wrangler:
+        patterns: ["wrangler"]
+        update-types: [minor, patch]
       dev-dependencies:
         dependency-type: development
         update-types: [minor, patch]
@@ -54,6 +68,13 @@ updates:
       time: "07:00"
       timezone: Europe/Rome
     open-pull-requests-limit: 3
+    # Attesa di 14 giorni dall'uscita di una versione prima di proporla (regola delle
+    # 2 settimane, decisione del PO dell'08/12/2026, D1): senza, ogni lunedì il gruppo
+    # verrebbe rinnovato con versioni appena uscite. Vale solo per gli aggiornamenti di
+    # versione: le correzioni di sicurezza di Dependabot arrivano subito. Fonte:
+    # "Dependabot options reference", sezione `cooldown` (github/docs, letta l'08/12/2026).
+    cooldown:
+      default-days: 14
     labels:
       - "agent:cicd"
       - "type:technical"
