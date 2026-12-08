@@ -4,7 +4,9 @@ A browser app that estimates how much energy a rooftop solar (PV) system will
 produce, using **deterministic, documented physics** and measured historical
 weather data. No AI and no opaque statistical model is used in the calculation.
 
-![Irradia, "Sunny day" look: panel preview, angle dials and the annual estimate](docs/screenshots/pr-60/b-desktop-light.png)
+![Irradia, "Instrument" look: map of Italy with the selected point in Rome, the annual estimate and the month-by-month chart](docs/screenshots/readme/a-desktop-light.png)
+
+<sub>Map tiles and data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License.</sub>
 
 > The app's interface is in Italian: the first target users are in Italy and Europe.
 
@@ -18,6 +20,19 @@ the system losses. The app shows the estimated **annual energy (kWh)** and a
 Weather data come from **PVGIS** (European Commission, Joint Research Centre). The
 app uses a typical meteorological year of 8,760 hourly values, downloaded once per
 location.
+
+### Screenshots
+
+The page has two looks, chosen with a switch: "Instrument" (default) and
+"Sunny day". Light and dark themes follow the system setting.
+
+![Irradia, "Sunny day" look in the dark theme: panel preview, angle dials, annual estimate, map and monthly chart](docs/screenshots/readme/b-desktop-dark.png)
+
+<img src="docs/screenshots/readme/a-phone-light-map.png" width="300" alt="Irradia on a phone: the map opened from the location section, with the annual estimate in a bar fixed at the bottom">
+
+<sub>All screenshots: Rome, default settings. Map tiles and data ©
+[OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available
+under the Open Database License.</sub>
 
 ## The core principle: deterministic and verifiable
 

@@ -92,8 +92,16 @@ The map in the app loads tiles from the OpenStreetMap tile service at run
 time and shows the attribution "© OpenStreetMap contributors" on the map,
 followed by the link "Segnala un errore nella mappa" ("Report a map error") to
 https://www.openstreetmap.org/fixthemap, as recommended by the OpenStreetMap tile
-usage policy. No OpenStreetMap data or tiles are stored in this repository: the
-browser tests use an image generated in code.
+usage policy. The browser tests use an image generated in code, not
+OpenStreetMap tiles.
+
+The README screenshots in `docs/screenshots/readme/` show OpenStreetMap map
+tiles (standard tile layer, as served to the app on 8 December 2026). Map data
+© OpenStreetMap contributors, available under the Open Data Commons Open
+Database License (ODbL): https://www.openstreetmap.org/copyright. The
+attribution is visible in each image and is repeated, with the link, next to
+the images in the README. The map part of these screenshots is not covered by
+the "all rights reserved" notice in `LICENSE`; the rest of the interface is.
 
 ## npm dependencies
 
