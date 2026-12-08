@@ -15,7 +15,7 @@ import {
 } from './check-commit-emails.ts'
 
 const OK = 'noreply@anthropic.com'
-const BAD = 'someone@example.com'
+const BAD = 'someone@not-allowed.invalid'
 const commit = (o: Partial<CommitEmails> = {}): CommitEmails => ({
   sha: 'abc1234',
   authorEmail: OK,
@@ -33,6 +33,7 @@ describe('findViolations', () => {
   })
 
   it('segnala autore, committer e co-autore non consentiti', () => {
+    expect(ALLOWED_COMMIT_EMAILS).not.toContain(BAD)
     expect(findViolations([commit({ authorEmail: BAD })])).toEqual([{ sha: 'abc1234', field: 'author' }])
     expect(findViolations([commit({ committerEmail: BAD })])).toEqual([{ sha: 'abc1234', field: 'committer' }])
     expect(findViolations([commit({ coAuthors: [`X <${BAD}>`] })])).toEqual([{ sha: 'abc1234', field: 'co-author' }])
@@ -44,7 +45,7 @@ describe('findViolations', () => {
 
   it('un trailer senza <indirizzo> è una violazione (non verificabile)', () => {
     expect(findViolations([commit({ coAuthors: ['Solo Nome'] })])).toEqual([{ sha: 'abc1234', field: 'co-author' }])
-    expect(extractTrailerEmail('Nome <a@example.com>')).toBe('a@example.com')
+    expect(extractTrailerEmail('Nome <a@trailer.invalid>')).toBe('a@trailer.invalid')
     expect(extractTrailerEmail('Nome')).toBeNull()
   })
 
@@ -56,7 +57,7 @@ describe('findViolations', () => {
     expect(msg).toContain('autore')
     expect(msg).toContain('co-autore')
     expect(msg).not.toContain('someone')
-    expect(msg).not.toContain('example.com')
+    expect(msg).not.toContain('not-allowed')
   })
 })
 
@@ -148,7 +149,7 @@ describe('readCommits (repository git temporaneo)', () => {
   })
 })
 
-// Difetti trovati dal tester e corretti. Indirizzi solo finti @example.com.
+// Difetti trovati dal tester e corretti. Indirizzi solo finti, con il dominio riservato `.invalid` (RFC 2606): mai `example.com` (vedi PR #71).
 describe('difetti noti del controllo (tester, 18/11/2026)', () => {
   it('trailer con due coppie <...>: la seconda coppia non viene controllata', () => {
     const c = commit({ coAuthors: [`Nome <${OK}> <${BAD}>`] })

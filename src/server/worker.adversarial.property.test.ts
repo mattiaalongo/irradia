@@ -296,9 +296,12 @@ describe('L3 fuzz', () => {
         expect(e).toBeInstanceOf(RangeError)
       }
     }), { numRuns: 1000 })
-    for (const bad of ['https://a.com; script-src *//{z}{x}{y}', 'https://a.com/{z}/{x}/{y}\n.png', 'https://*.a.com/{z}/{x}/{y}',
-      'https://u:p@a.com/{z}/{x}/{y}', 'http://a.com/{z}/{x}/{y}', 'https://a.com/{z}/{x}', ' https://a.com/{z}/{x}/{y}',
-      'https://a.com,b.com/{z}/{x}/{y}', 'https://a.com/{z}/{x}/{y}?x=\'']) {
+    // Caso di controllo: ogni stringa della lista qui sotto differisce da questo
+    // indirizzo valido solo per il suo difetto (dominio riservato `.invalid`, RFC 2606).
+    expect(resolveTileUrl('https://a.invalid/{z}/{x}/{y}')).toBe('https://a.invalid/{z}/{x}/{y}')
+    for (const bad of ['https://a.invalid; script-src *//{z}{x}{y}', 'https://a.invalid/{z}/{x}/{y}\n.png', 'https://*.a.invalid/{z}/{x}/{y}',
+      'https://u:p@a.invalid/{z}/{x}/{y}', 'http://a.invalid/{z}/{x}/{y}', 'https://a.invalid/{z}/{x}', ' https://a.invalid/{z}/{x}/{y}',
+      'https://a.invalid,b.invalid/{z}/{x}/{y}', 'https://a.invalid/{z}/{x}/{y}?x=\'']) {
       expect(() => resolveTileUrl(bad), bad).toThrow(RangeError)
     }
   })
