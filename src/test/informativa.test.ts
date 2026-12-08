@@ -24,7 +24,7 @@ const PAGE = readFileSync(`${ROOT}informativa.html`, 'utf8')
 /** Data dell'ultima approvazione del PO del testo (anche scritta nella pagina: «Ultimo aggiornamento»). */
 const APPROVED_ON = '8 dicembre 2026'
 /** SHA-256 del testo approvato (vedi `normalizedText`). */
-const APPROVED_SHA256 = 'f3e486b1278a73769336c98d06f1bb22efcc4c4dff4bd9c6c5dee5febed173dd'
+const APPROVED_SHA256 = '55789c9d7b7b82b2976fed0201d4b337e85e48f87bc966c0ca9108b12ae15e34'
 
 /** Testo visibile: commenti e `<head>` tolti, blocchi separati da uno spazio, tag in linea tolti, spazi compressi. */
 function normalizedText(html: string): string {

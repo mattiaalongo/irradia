@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PVGIS_URL, shadingNote, SOURCE_AFTER_LINK, SOURCE_BEFORE_LINK } from './sourceNote'
+import { PVGIS_LINK_LABEL, PVGIS_URL, shadingNote, SOURCE_AFTER_LINK, SOURCE_BEFORE_LINK } from './sourceNote'
 
 describe('shadingNote', () => {
   it('con orizzonte: ombre del terreno sì, edifici e alberi no, spettrale no', () => {
@@ -20,5 +20,10 @@ describe('shadingNote', () => {
       'Dati: anno meteorologico tipo di PVGIS – © Unione europea, Centro comune di ricerca (JRC)',
     )
     expect(PVGIS_URL).toBe('https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis_en')
+  })
+
+  it('il nome accessibile del collegamento inizia con il testo visibile e avvisa della nuova scheda', () => {
+    expect(PVGIS_LINK_LABEL).toBe('PVGIS (si apre in una nuova scheda)')
+    expect(PVGIS_LINK_LABEL.startsWith('PVGIS')).toBe(true)
   })
 })

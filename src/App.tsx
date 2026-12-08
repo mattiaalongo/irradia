@@ -16,7 +16,7 @@ import { describeTmyError } from './ui/errorMessage'
 import { cardinalDirection, formatNumber } from './ui/format'
 import { applyLook, browserStorage, DEFAULT_LOOK, storeLook, type Look } from './ui/look'
 import { AREA_MAX_LAT, AREA_MAX_LON, AREA_MIN_LAT, AREA_MIN_LON } from './ui/mapArea'
-import { PVGIS_URL, shadingNote, SOURCE_AFTER_LINK, SOURCE_BEFORE_LINK } from './ui/sourceNote'
+import { PVGIS_LINK_LABEL, PVGIS_URL, shadingNote, SOURCE_AFTER_LINK, SOURCE_BEFORE_LINK } from './ui/sourceNote'
 import { useTmy } from './ui/useTmy'
 
 /**
@@ -184,7 +184,7 @@ export default function App({ initialLook = DEFAULT_LOOK }: { initialLook?: Look
 
         <p className="source">
           {SOURCE_BEFORE_LINK}
-          <a href={PVGIS_URL} target="_blank" rel="noopener">PVGIS</a>
+          <a href={PVGIS_URL} target="_blank" rel="noopener" aria-label={PVGIS_LINK_LABEL}>PVGIS</a>
           {SOURCE_AFTER_LINK}, {tmy.radiationDb} e {tmy.meteoDb},
           mesi scelti tra il {tmy.yearMin} e il {tmy.yearMax}; punto {formatNumber(tmy.latitude, 4)}° N,{' '}
           {formatNumber(tmy.longitude, 4)}° E, {formatNumber(tmy.elevationM)} m s.l.m.{' '}

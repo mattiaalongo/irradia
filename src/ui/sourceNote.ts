@@ -18,3 +18,9 @@ export function shadingNote(usesHorizon: boolean): string {
 export const PVGIS_URL = 'https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis_en'
 export const SOURCE_BEFORE_LINK = 'Dati: anno meteorologico tipo di '
 export const SOURCE_AFTER_LINK = ' – © Unione europea, Centro comune di ricerca (JRC)'
+/**
+ * Nome accessibile del collegamento (decisione del PO dell'08/12/2026): come i collegamenti del piè di
+ * pagina avvisa che si apre una nuova scheda, ma solo per i lettori di schermo (`aria-label`), per non
+ * cambiare la frase visibile approvata. Inizia con il testo visibile «PVGIS» (WCAG 2.5.3, «label in name»).
+ */
+export const PVGIS_LINK_LABEL = 'PVGIS (si apre in una nuova scheda)'
