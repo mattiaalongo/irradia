@@ -199,7 +199,9 @@ jobs:
       # Se esiste ancora una *variabile* DEPLOY_URL (com'era prima), ci si ferma prima di pubblicare:
       # va cancellata, perché chi la rimettesse in un `env:` la stamperebbe in chiaro. Il valore non
       # entra in un `env:` né in un comando: lo legge solo la condizione `if:`, che GitHub non scrive
-      # nel log con i valori.
+      # nel log con i valori, salvo il log di debug (`ACTIONS_STEP_DEBUG` o "Re-run with debug
+      # logging"), dove le variabili, a differenza dei segreti, non sono oscurate: anche per questo la
+      # variabile va cancellata.
       - name: Nessuna variabile DEPLOY_URL in chiaro
         if: vars.DEPLOY_URL != ''
         run: |

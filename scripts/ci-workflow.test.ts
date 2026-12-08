@@ -10,25 +10,44 @@ const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta
 /** Righe che non sono commenti (i commenti possono citare la vecchia variabile per spiegarla). */
 const codeLines = workflow.split('\n').filter((line) => !line.trimStart().startsWith('#'))
 
+/** Testo di un'espressione `${{ ... }}` senza spazi, per confronti che non dipendono dalla spaziatura. */
+const compact = (text: string): string => text.replace(/\s+/g, '')
+
+// Unica condizione ammessa che legge la vecchia variabile: il passo che ferma il deploy.
+const GUARD = "if: vars.DEPLOY_URL != ''"
+
 describe('ci.yml: indirizzo del sito (DEPLOY_URL)', () => {
   it('ogni DEPLOY_URL passato ai passi viene dai segreti', () => {
-    const envLines = codeLines.filter((line) => /^\s+DEPLOY_URL:/.test(line))
+    const envLines = codeLines.filter((line) => /^\s+DEPLOY_URL\s*:/i.test(line))
     expect(envLines.length).toBeGreaterThanOrEqual(2)
-    for (const line of envLines) expect(line.trim()).toBe('DEPLOY_URL: ${{ secrets.DEPLOY_URL }}')
+    for (const line of envLines) {
+      const value = line.slice(line.indexOf(':') + 1).replace(/\s#.*$/, '')
+      expect(compact(value)).toBe('${{secrets.DEPLOY_URL}}')
+    }
   })
 
-  it('la variabile vars.DEPLOY_URL compare solo nella condizione che ferma il deploy', () => {
-    const uses = codeLines.filter((line) => line.includes('vars.DEPLOY_URL'))
-    expect(uses.map((line) => line.trim())).toEqual(["if: vars.DEPLOY_URL != ''"])
+  it('le variabili (vars) si leggono solo per TILE_URL e nella condizione che ferma il deploy', () => {
+    // Qualsiasi forma: vars.X, vars['X'], vars [ "X" ], toJSON(vars), maiuscole diverse
+    // (GitHub non distingue le maiuscole nei nomi).
+    const uses = codeLines.filter((line) => /\bvars\b/i.test(line))
+    const unexpected = uses.filter(
+      (line) => line.trim() !== GUARD && !/^\$\{\{\s*vars\.TILE_URL\s*\}\}$/.test(line.slice(line.indexOf(':') + 1).trim()),
+    )
+    expect(unexpected).toEqual([])
+    expect(uses.map((line) => line.trim())).toContain(GUARD)
   })
 
-  it('il passo che ferma il deploy esce con errore', () => {
-    const start = workflow.indexOf("if: vars.DEPLOY_URL != ''")
-    const next = workflow.indexOf('- name:', start)
-    expect(workflow.slice(start, next)).toMatch(/exit 1/)
+  it('il passo che ferma il deploy esce con errore e viene prima di ogni passo che pubblica', () => {
+    const guard = workflow.indexOf(GUARD)
+    const next = workflow.indexOf('- name:', guard)
+    expect(workflow.slice(guard, next)).toMatch(/\n\s+exit 1\n/)
+    for (const step of ['- name: Scarica il codice\n        if: steps.config', '- name: Pubblica', '- name: Prova del sito pubblicato']) {
+      const at = workflow.indexOf(step)
+      expect(at, step).toBeGreaterThan(guard)
+    }
   })
 
   it('senza segreto DEPLOY_URL ci si ferma prima di pubblicare', () => {
-    expect(workflow).toMatch(/if \[ -z "\$DEPLOY_URL" \]; then\n\s+echo "::error[^\n]*\n\s+exit 1/)
+    expect(workflow).toMatch(/if \[ -z "\$DEPLOY_URL" \]; then\n\s+echo "::error[^\n]*\n\s+exit 1\n\s+fi\n\s+echo "enabled=true"/)
   })
 })

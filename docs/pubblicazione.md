@@ -34,13 +34,17 @@ Cosa verrà pubblicato: l'app dietro **una password condivisa** (D13), non indic
    gestore di password). *Motivo: chi entra nell'account può cambiare il codice pubblicato.*
 4. **Sottodominio `workers.dev`**: menu a sinistra *Compute* → *Workers e Pages*; nella colonna di
    destra, riquadro **«Dettagli account»** → riga **«Sottodominio»** → **icona a matita**
-   (pannello in inglese: *Account details* → *Subdomain*). Cloudflare ne crea uno da solo
-   partendo dall'email di registrazione: **cambialo** con un nome **neutro, senza nome, cognome o
-   iniziali** e non legato a un solo progetto (es. due parole e qualche carattere casuale).
-   *Motivo: l'indirizzo è `irradia.<sottodominio>.workers.dev` e finisce nelle barre dei browser e
-   in ogni link inoltrato; il sottodominio vale per tutti i Worker dell'account, anche quelli
-   futuri; le condizioni della Developer Platform di Cloudflare chiedono di non usare nomi di
-   persone nei sottodomini.* Va fatto prima del primo deploy, quando nessun indirizzo è ancora in uso.
+   (pannello in inglese: *Account details* → *Subdomain*). Cloudflare ne assegna uno da solo, che
+   può somigliare all'email di registrazione (così è successo l'08/12/2026): **cambialo** con un
+   nome **neutro, senza nome, cognome o iniziali** e non legato a un solo progetto (es. due parole
+   e qualche carattere casuale). *Motivo: l'indirizzo è `irradia.<sottodominio>.workers.dev` e
+   finisce nelle barre dei browser e in ogni link inoltrato; il sottodominio vale per tutti i
+   Worker dell'account, anche quelli futuri. È una scelta di privacy: le condizioni della
+   Developer Platform di Cloudflare (Service-Specific Terms, versione del 28/09/2026) vietano
+   sottodomini con termini ingannevoli o offensivi o con nomi di **altre** aziende,
+   organizzazioni o persone, non il proprio nome.* Meglio farlo prima del primo deploy, quando
+   nessun indirizzo è in uso; se lo cambi dopo, aggiorna anche il segreto `DEPLOY_URL` (sezione 4)
+   e l'indirizzo vecchio smette di funzionare.
 
 ## 2. Token API per la CI (permessi minimi)
 
@@ -85,7 +89,8 @@ il sito aperto).
    PR che pubblica. Non serve la cartella del progetto: si indica il nome del Worker. In
    **PowerShell** su Windows usa `npx.cmd` (PowerShell blocca lo script `npx.ps1`; meglio non
    cambiare la sua *Execution Policy*, che abbasserebbe la protezione di tutto il PC); su macOS e
-   Linux usa `npx`. Un comando alla volta:
+   Linux usa `npx` e, al posto della prima riga, `export WRANGLER_SEND_METRICS=false`. Un comando
+   alla volta:
 
    ```
    $env:WRANGLER_SEND_METRICS="false"
