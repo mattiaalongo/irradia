@@ -30,11 +30,14 @@ describe('SiteFooter', () => {
     expect(html).toContain('<p><strong>Avvertenza.</strong> Irradia è un progetto dimostrativo')
   })
 
-  it('riga dei collegamenti: informativa, licenze (nuova scheda nel nome) e contatti', () => {
+  it('riga dei collegamenti: informativa, licenze (nuova scheda solo nel nome accessibile) e contatti', () => {
+    // Decisione del PO dell'08/12/2026: il testo visibile è solo il nome della pagina.
     expect(html).toContain(
-      '<a href="/informativa" target="_blank" rel="noopener">Informativa sulla privacy (si apre in una nuova scheda)</a>',
+      '<a href="/informativa" target="_blank" rel="noopener" aria-label="Informativa sulla privacy (si apre in una nuova scheda)">Informativa sulla privacy</a>',
     )
-    expect(html).toContain('<a href="/licenze" target="_blank" rel="noopener">Licenze (si apre in una nuova scheda)</a>')
+    expect(html).toContain(
+      '<a href="/licenze" target="_blank" rel="noopener" aria-label="Licenze (si apre in una nuova scheda)">Licenze</a>',
+    )
     expect(html).toContain(`Contatti: <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>`)
   })
 
