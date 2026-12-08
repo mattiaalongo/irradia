@@ -1,27 +1,70 @@
 /**
- * Piè di pagina con l'informativa sulla privacy. Testo approvato dal PO il 10/11/2026 (issue #24) e
- * aggiornato il 14/11/2026 (issue #56, parte 2) per l'unica informazione salvata sul dispositivo:
- * l'aspetto della pagina (`LOOK_STORAGE_KEY` in look.ts). Si modifica qui, in un solo punto.
+ * Piè di pagina: privacy e avvertenza. Testi approvati dal PO l'08/12/2026 (fase 6, PR 3, decisione
+ * D8, issue #77), che sostituiscono quelli del 14/11/2026. Si modificano qui, in un solo punto;
+ * `SiteFooter.test.tsx` li controlla parola per parola.
+ *
+ * Collegamenti alle pagine statiche `informativa.html` e `licenze.html`: indirizzi senza estensione
+ * (`/informativa`, `/licenze`), serviti così da Cloudflare (`html_handling` predefinito,
+ * `auto-trailing-slash`) e da `vite preview`. Si aprono in una nuova scheda per non far perdere i
+ * parametri inseriti (stanno solo in memoria). `rel="noopener"` e mai `noreferrer`: il Referer non va
+ * tolto (regola per OpenStreetMap); `target="_blank"` implica già noopener nei browser moderni, ma
+ * scriverlo costa poco ed è esplicito. Il testo «(si apre in una nuova scheda)» è dentro il
+ * collegamento, quindi fa parte del suo nome accessibile e si vede anche a chi non usa un lettore.
  */
+import { CONTACT_EMAIL } from '../shared/contact'
 
 export const PRIVACY_TITLE = 'Privacy.'
 
 export const PRIVACY_BODY =
-  'Irradia non ha account e non usa cookie. ' +
-  'Sul tuo dispositivo salva una sola informazione: l\'aspetto della pagina che hai scelto (Strumento o Giornata di sole), ' +
-  'per riproporlo alla visita successiva; puoi cancellarla cancellando i dati del sito dal browser. ' +
-  'Non salva posizioni né parametri, e nulla viene salvato su un nostro server: ' +
-  'le posizioni già consultate restano solo in memoria finché la pagina è aperta. ' +
-  'Per calcolare la produzione, le coordinate scelte (arrotondate a circa 11 m) vengono inviate a PVGIS, ' +
-  'il servizio della Commissione Europea che fornisce i dati sull\'irraggiamento. ' +
+  'Irradia non ha account, non usa cookie e non conserva i tuoi dati. ' +
+  'Sul tuo dispositivo salva solo l\'aspetto della pagina che hai scelto (Strumento o Giornata di sole); ' +
+  'posizioni e parametri restano nella pagina aperta e spariscono quando la chiudi. ' +
+  'Il sito è ospitato da Cloudflare, che riceve il tuo indirizzo IP. ' +
+  'Per calcolare la produzione, le coordinate scelte (arrotondate a circa 11 m) passano da Cloudflare a PVGIS, ' +
+  'il servizio della Commissione europea che fornisce i dati sull\'irraggiamento, che non riceve il tuo indirizzo IP. ' +
   'La mappa scarica le immagini da OpenStreetMap, che riceve il tuo indirizzo IP e la zona che stai guardando.'
+
+export const WARNING_TITLE = 'Avvertenza.'
+
+export const WARNING_BODY =
+  'Irradia è un progetto dimostrativo e indipendente, non collegato alla Commissione europea. ' +
+  'I valori sono stime calcolate con modelli fisici e dati meteo storici: ' +
+  'non sono una consulenza tecnica né una garanzia di produzione. ' +
+  'Prima di acquistare o installare un impianto, rivolgiti a un tecnico qualificato.'
+
+export const PRIVACY_PAGE_PATH = '/informativa'
+export const LICENCES_PAGE_PATH = '/licenze'
+export const PRIVACY_LINK_LABEL = 'Informativa sulla privacy'
+export const LICENCES_LINK_LABEL = 'Licenze'
+export const NEW_TAB_NOTE = '(si apre in una nuova scheda)'
+export const CONTACT_LABEL = 'Contatti:'
+
+function DocumentLink({ href, label }: { href: string; label: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener">
+      {label} {NEW_TAB_NOTE}
+    </a>
+  )
+}
 
 export default function SiteFooter() {
   return (
     <footer className="site-footer">
-      <p>
-        <strong>{PRIVACY_TITLE}</strong> {PRIVACY_BODY}
-      </p>
+      <div className="site-footer-inner">
+        <p>
+          <strong>{PRIVACY_TITLE}</strong> {PRIVACY_BODY}
+        </p>
+        <p>
+          <strong>{WARNING_TITLE}</strong> {WARNING_BODY}
+        </p>
+        <p className="site-footer-links">
+          <DocumentLink href={PRIVACY_PAGE_PATH} label={PRIVACY_LINK_LABEL} />
+          <span aria-hidden="true"> · </span>
+          <DocumentLink href={LICENCES_PAGE_PATH} label={LICENCES_LINK_LABEL} />
+          <span aria-hidden="true"> · </span>
+          {CONTACT_LABEL} <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+        </p>
+      </div>
     </footer>
   )
 }

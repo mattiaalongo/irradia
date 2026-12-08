@@ -3,6 +3,7 @@ import { formatNumber } from './format'
 
 /** Nota sul confronto con il sito PVGIS: l'anno tipo non è la media di tutti gli anni. */
 export const ANNUAL_NOTE =
+  'Stima dimostrativa, non una garanzia. ' +
   'Stima su un anno tipo, composto da mesi reali scelti tra il 2005 e il 2023. ' +
   'Il sito PVGIS mostra invece la media di tutti gli anni: le due cifre possono differire di qualche punto percentuale.'
 

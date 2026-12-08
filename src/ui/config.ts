@@ -34,11 +34,17 @@ export const OSM_TILE_URL = TILE_URL_TEMPLATE
 
 /**
  * Attribuzione (HTML) richiesta dalla licenza ODbL e dalla tile usage policy;
- * testo suggerito da https://www.openstreetmap.org/copyright. Il link si apre in una nuova scheda
- * (target=_blank + noopener noreferrer) per non far perdere all'utente i valori già inseriti.
+ * testo suggerito da https://www.openstreetmap.org/copyright. I link si aprono in una nuova scheda
+ * (target=_blank) per non far perdere all'utente i valori già inseriti. Il secondo è la
+ * raccomandazione delle condizioni d'uso delle tessere (decisione D19, issue #77): chi vede un
+ * errore sulla mappa sa dove segnalarlo. Il Referer verso il sito di OSM non è un problema (solo
+ * le richieste delle tessere lo richiedono), ma qui `rel` è solo `noopener`, come nel piè di pagina.
  */
+export const OSM_FIXTHEMAP_URL = 'https://www.openstreetmap.org/fixthemap'
+export const OSM_FIXTHEMAP_LABEL = 'Segnala un errore nella mappa'
 export const OSM_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors'
+  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' +
+  ` &middot; <a href="${OSM_FIXTHEMAP_URL}" target="_blank" rel="noopener">${OSM_FIXTHEMAP_LABEL}</a>`
 
 /** Zoom massimo: il server OSM standard produce tessere fino al livello 19 (oltre: errore). */
 export const MAP_MAX_ZOOM = 19

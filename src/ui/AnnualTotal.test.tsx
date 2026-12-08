@@ -18,6 +18,12 @@ describe('AnnualTotal', () => {
     expect(html).toContain(ANNUAL_NOTE)
   })
 
+  it('la nota comincia con l\'avvertenza approvata dal PO (D8, 08/12/2026) e il resto è invariato', () => {
+    expect(ANNUAL_NOTE).toBe(
+      'Stima dimostrativa, non una garanzia. Stima su un anno tipo, composto da mesi reali scelti tra il 2005 e il 2023. Il sito PVGIS mostra invece la media di tutti gli anni: le due cifre possono differire di qualche punto percentuale.',
+    )
+  })
+
   it('collega la nota al totale con aria-describedby', () => {
     const describedBy = /aria-describedby="([^"]+)"/.exec(html)?.[1]
     expect(describedBy).toBeTruthy()

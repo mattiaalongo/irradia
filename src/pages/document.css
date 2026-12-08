@@ -2,47 +2,107 @@
  * Stile delle pagine documento statiche (`informativa.html`, `licenze.html`; fase 6, PR 3,
  * issue #77, decisione D9c: sempre nell'aspetto A «Strumento»).
  *
- * SCHELETRO MINIMO: lo completa il Designer. Vincoli da rispettare:
+ * Vincoli:
  * - Nessun JavaScript nelle pagine: questo file è citato con un `<link rel="stylesheet">`
  *   nell'HTML, che Vite trasforma in un file CSS con impronta senza aggiungere script
  *   (controllato dopo la build da `scripts/check-document-pages.ts`).
  * - Caratteri solo dai file locali di `src/assets/fonts/` (mai da CDN). Ogni `.woff2` emesso
  *   deve avere la sua licenza nella pagina delle licenze (`scripts/licence-page.ts`), altrimenti
  *   la build fallisce.
+ * - Colori e caratteri sono COPIATI da `src/index.css` (aspetto A): importarlo porterebbe nelle
+ *   pagine tutto lo stile dell'app (~28 kB) per usare dieci variabili. Se cambiano là, cambiare qui
+ *   (stessi nomi di variabile, così il confronto è immediato).
  */
 
 @font-face { font-family: 'Barlow'; font-weight: 400; font-style: normal; font-display: swap; src: url('../assets/fonts/barlow-latin-400-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Barlow'; font-weight: 600; font-style: normal; font-display: swap; src: url('../assets/fonts/barlow-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Semi Condensed'; font-weight: 600; font-style: normal; font-display: swap; src: url('../assets/fonts/barlow-semi-condensed-latin-600-normal.woff2') format('woff2'); }
 
 :root {
   color-scheme: light dark;
-  --paper: #f3f5f7;
-  --ink: #14202e;
+  --font: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-num: 'Barlow Semi Condensed', 'Barlow', system-ui, sans-serif;
+  --paper: #eceff3;
+  --sheet: #f7f8fa;
+  --ink: #101c33;
+  --ink2: #46536a;
+  --hair: #cdd4de;
+  --link: #1d3764;
+  --focus-ring: var(--ink);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #10161d;
-    --ink: #e6ebf0;
+    --paper: #0d1522; --sheet: #141f31;
+    --ink: #e6ecf5; --ink2: #a3b0c4;
+    --hair: #26354d;
+    --link: #9fb8ee;
   }
 }
 
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+
 body {
   margin: 0;
-  padding: 1rem;
+  /* Colonna di lettura: ~70 caratteri a 17 px (45rem meno i margini); bordi di almeno 16 px anche a 320 px. */
+  padding: 24px 16px 40px;
   background: var(--paper);
   color: var(--ink);
-  font-family: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.5;
+  font: 400 17px/1.55 var(--font);
 }
 
-main {
-  max-width: 46rem;
-  margin: 0 auto;
-}
+header, main, body > footer { max-width: 45rem; margin-inline: auto; }
 
-/* I testi delle licenze sono lunghi e preformattati: vanno a capo invece di allargare la pagina. */
+h1, h2, h3, p, ul { margin: 0; }
+h1 { font: 600 clamp(32px, 7vw, 44px)/1.05 var(--font-num); letter-spacing: 0.01em; overflow-wrap: anywhere; }
+h2 { font: 600 22px/1.2 var(--font-num); margin-top: 36px; margin-bottom: 10px; overflow-wrap: anywhere; }
+h3 { font: 600 18px/1.3 var(--font); margin-top: 22px; margin-bottom: 6px; }
+
+header { padding-bottom: 14px; border-bottom: 1px solid var(--ink); margin-bottom: 24px; }
+.updated { margin-top: 8px; color: var(--ink2); font-size: 15px; }
+
+p + p, ul + p, p + ul, h3 + p { margin-top: 10px; }
+h2 + p, h2 + ul { margin-top: 0; }
+ul { padding-left: 22px; }
+li { margin: 6px 0; }
+strong { font-weight: 600; }
+
+/* Riassunto in testa: un riquadro con filetto a sinistra (struttura, non decorazione). */
+.lead { padding: 12px 16px; background: var(--sheet); border: 1px solid var(--hair); border-left: 4px solid var(--ink); border-radius: 4px; }
+
+/* Collegamenti sempre sottolineati (non solo dal colore, WCAG 1.4.1); gli indirizzi lunghi vanno a capo. */
+a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; border-radius: 2px; }
+
+code { font: 500 0.95em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+
+body > footer { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--hair); color: var(--ink2); font-size: 15px; }
+
+/* Pagina delle licenze: un blocco per pacchetto, testi preformattati che vanno a capo. */
+.licence { margin-top: 28px; }
+.licence h2 { margin-top: 0; font-size: 20px; }
+.licence-id { color: var(--ink2); font-size: 15px; }
 pre {
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  background: var(--sheet);
+  border: 1px solid var(--hair);
+  border-radius: 4px;
+  font: 400 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* Alto contrasto forzato: il sistema decide i colori; restano filetti e riquadri visibili. */
+@media (forced-colors: active) {
+  header { border-bottom-color: CanvasText; }
+  body > footer, .lead, pre { border-color: CanvasText; }
+  .lead { border-left-color: CanvasText; }
+}
+
+@media print {
+  body { padding: 0; background: #fff; color: #000; }
+  a { color: #000; }
 }

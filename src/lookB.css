@@ -59,7 +59,7 @@
 /* ===== Pagina: griglia a tre colonne, il cielo è un elemento che copre intestazione e scena ===== */
 [data-look='b'] main {
   max-width: none;
-  padding: 0 0 32px;
+  padding: 0;
   display: grid;
   grid-template-columns: minmax(16px, 1fr) minmax(0, 1116px) minmax(16px, 1fr);
 }
@@ -75,7 +75,6 @@
 }
 @media (max-width: 819.98px) {
   [data-look='b'] main::before { border-radius: 0 0 28px 28px; }
-  [data-look='b'] main { padding-bottom: calc(32px + var(--sticky-h) + env(safe-area-inset-bottom)); }
 }
 
 /* Intestazione */
@@ -192,7 +191,8 @@
 [data-look='b'] .layout legend { font-size: 18px; margin-bottom: 12px; }
 [data-look='b'] .sliders { margin-top: 20px; }
 [data-look='b'] .results-more { min-width: 0; }
-[data-look='b'] .site-footer { grid-row: auto; border-top-color: var(--hair); padding-bottom: 8px; }
+/* Il piè di pagina è fuori da <main> (non è nella griglia): stesse colonne di centraggio, filetto a parte. */
+[data-look='b'] .site-footer-inner { margin-top: 0; }
 
 /* Grafico: barre blu-pannello, ≥ 3:1 sul fondo in chiaro e scuro. */
 [data-look='b'] .chart-grid { stroke: var(--hair); }

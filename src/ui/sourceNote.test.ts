@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { shadingNote } from './sourceNote'
+import { PVGIS_URL, shadingNote, SOURCE_AFTER_LINK, SOURCE_BEFORE_LINK } from './sourceNote'
 
 describe('shadingNote', () => {
   it('con orizzonte: ombre del terreno sì, edifici e alberi no, spettrale no', () => {
@@ -13,5 +13,12 @@ describe('shadingNote', () => {
     const text = shadingNote(false)
     expect(text).toBe("Non considera le ombre di montagne, colline, edifici e alberi né l'effetto spettrale (±1 %).")
     expect(text).not.toContain('Considera le ombre')
+  })
+
+  it('attribuzione di PVGIS approvata dal PO (D17), parola per parola', () => {
+    expect(SOURCE_BEFORE_LINK + 'PVGIS' + SOURCE_AFTER_LINK).toBe(
+      'Dati: anno meteorologico tipo di PVGIS – © Unione europea, Centro comune di ricerca (JRC)',
+    )
+    expect(PVGIS_URL).toBe('https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis_en')
   })
 })

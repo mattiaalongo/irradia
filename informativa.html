@@ -4,16 +4,186 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>Informativa sulla privacy · Irradia</title>
+    <title>Informativa sulla privacy – Irradia</title>
     <!-- Solo CSS, nessuno script (decisione D9): Vite trasforma questo link in un file con impronta. -->
     <link rel="stylesheet" href="/src/pages/document.css" />
   </head>
   <body>
+    <!--
+      TESTO APPROVATO DAL PO l'08/12/2026 (fase 6, PR 3, issue #77, decisione D9), parola per parola.
+      NON modificarlo senza una nuova approvazione: src/test/informativa.test.ts ne controlla l'impronta.
+      I segnaposto %IRRADIA_CONTROLLER% e %IRRADIA_EMAIL% li sostituisce la build con i valori di
+      src/shared/contact.ts.
+    -->
+    <header>
+      <h1>Informativa sulla privacy di Irradia</h1>
+      <p class="updated">Ultimo aggiornamento: 8 dicembre 2026</p>
+    </header>
+
     <main>
-      <h1>Informativa sulla privacy</h1>
-      <!-- Testo definitivo a cura del Designer (piano approvato dal PO l'08/12/2026, issue #77).
-           I segnaposto qui sotto li sostituisce la build con i valori di src/shared/contact.ts. -->
-      <p>Titolare del trattamento: %IRRADIA_CONTROLLER%. Contatto: %IRRADIA_EMAIL%.</p>
+      <p class="lead">
+        <strong>In breve.</strong> Irradia non ha account, non usa cookie, non usa strumenti di statistica o di pubblicità
+        e non conserva nulla di ciò che fai. Per funzionare, però, alcuni dati tecnici passano da tre servizi esterni:
+        Cloudflare, che ospita il sito; PVGIS della Commissione europea, che fornisce i dati meteo; OpenStreetMap, che
+        fornisce la mappa. Qui sotto trovi chi riceve che cosa.
+      </p>
+
+      <section>
+        <h2>1. Chi è il titolare</h2>
+        <p>
+          Il titolare del trattamento è %IRRADIA_CONTROLLER%, che gestisce Irradia come progetto personale, senza scopo di
+          lucro. Per qualsiasi domanda su questa informativa o sui tuoi dati scrivi a
+          <a href="mailto:%IRRADIA_EMAIL%">%IRRADIA_EMAIL%</a>.
+        </p>
+      </section>
+
+      <section>
+        <h2>2. Cosa succede quando usi Irradia</h2>
+
+        <h3>Apertura del sito: Cloudflare</h3>
+        <p>
+          Il sito è ospitato da Cloudflare, Inc. (Stati Uniti). A ogni richiesta del tuo browser Cloudflare riceve il tuo
+          indirizzo IP, la data e l'ora, l'indirizzo della pagina o del file richiesto, il tipo di browser e altri dati
+          tecnici della connessione. Quando chiedi una stima, la richiesta contiene anche le coordinate del punto scelto.
+        </p>
+        <p>
+          L'accesso è protetto da una password condivisa: il browser la invia con ogni richiesta, il sito la confronta e
+          non la salva.
+        </p>
+        <p>
+          Irradia ha spento i registri (log) del servizio: non conserva né il tuo indirizzo IP né le tue richieste.
+        </p>
+        <p>
+          Cloudflare tratta questi dati per conto di Irradia, per far funzionare il sito, in base al suo accordo sul
+          trattamento dei dati. Per alcuni scopi propri, come la sicurezza della sua rete e la prevenzione degli abusi, li
+          tratta come titolare autonomo, secondo la sua informativa:
+          <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">https://www.cloudflare.com/privacypolicy/</a>.
+          Quell'informativa non indica per quanto tempo conserva i dati.
+        </p>
+
+        <h3>Calcolo della stima: PVGIS</h3>
+        <p>
+          Per calcolare la produzione serve l'anno meteorologico tipo del punto scelto. Il sito lo chiede a PVGIS, il
+          servizio del Centro comune di ricerca (JRC) della Commissione europea, inviando solo latitudine e longitudine
+          arrotondate a 4 decimali (circa 11 m). La richiesta parte dal sito su Cloudflare, non dal tuo browser: PVGIS vede
+          l'indirizzo dei server di Cloudflare, non il tuo, e non riceve altri dati su di te. Se scegli il punto della tua
+          casa, quelle coordinate indicano dove si trova.
+        </p>
+        <p>
+          La Commissione europea tratta questi dati come titolare autonomo, secondo le proprie regole:
+          <a href="https://commission.europa.eu/privacy-policy-websites-managed-european-commission_en" target="_blank" rel="noopener">https://commission.europa.eu/privacy-policy-websites-managed-european-commission_en</a>.
+        </p>
+
+        <h3>Mappa: OpenStreetMap</h3>
+        <p>
+          Le immagini della mappa arrivano al tuo browser direttamente dai server di OpenStreetMap, gestiti dalla
+          OpenStreetMap Foundation (Regno Unito). OpenStreetMap riceve il tuo indirizzo IP, il tipo di browser, l'indirizzo
+          del sito Irradia (che il browser invia di norma con ogni immagine) e le porzioni di mappa che guardi. Sul
+          computer la mappa compare subito all'apertura della pagina; sul telefono solo quando premi «Scegli sulla
+          mappa». La OpenStreetMap Foundation tratta questi dati come titolare autonomo:
+          <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener">https://osmfoundation.org/wiki/Privacy_Policy</a>.
+        </p>
+
+        <h3>Sul tuo dispositivo</h3>
+        <p>
+          Irradia non usa cookie. Salva una sola informazione nella memoria del browser (voce «<code>irradia.look</code>»):
+          l'aspetto della pagina che hai scelto, Strumento o Giornata di sole, per riproporlo alla visita successiva. Resta
+          finché non la cancelli, cancellando i dati del sito dal browser.
+        </p>
+        <p>
+          Posizioni e parametri non vengono salvati: le posizioni già consultate restano nella memoria della pagina e
+          spariscono quando la chiudi.
+        </p>
+        <p>
+          Il browser può ricordare la password del sito finché non lo chiudi: è una funzione del browser, non un cookie. Se
+          scegli di salvarla nel tuo gestore di password, resta lì.
+        </p>
+      </section>
+
+      <section>
+        <h2>3. Cosa Irradia non fa</h2>
+        <p>
+          Niente account, cookie, statistiche di visita, pubblicità, profilazione o decisioni automatiche su di te.
+          Nessun dato viene venduto o ceduto. Irradia non ha un database né registri: non conserva dati personali.
+        </p>
+      </section>
+
+      <section>
+        <h2>4. Perché e su quale base</h2>
+        <ul>
+          <li>
+            Far funzionare il sito, calcolare la stima che chiedi, mostrare la mappa e proteggere il sito: legittimo
+            interesse del titolare a offrire un servizio che hai scelto di usare (art. 6, paragrafo 1, lettera f, del
+            Regolamento (UE) 2016/679, «GDPR»).
+          </li>
+          <li>
+            Ricordare l'aspetto della pagina: è una preferenza che chiedi tu, e la memorizzazione serve solo a fornirla
+            (art. 122 del Codice in materia di protezione dei dati personali); per questo non serve il tuo consenso.
+          </li>
+        </ul>
+        <p>
+          Fornire i dati non è obbligatorio, ma senza indirizzo IP il sito non può risponderti e senza coordinate non può
+          calcolare la stima.
+        </p>
+      </section>
+
+      <section>
+        <h2>5. Per quanto tempo</h2>
+        <ul>
+          <li>Irradia: nessun dato conservato.</li>
+          <li>Memoria del browser (aspetto della pagina): finché non la cancelli.</li>
+          <li>Cloudflare, Commissione europea (PVGIS) e OpenStreetMap Foundation: per i tempi indicati nelle loro informative.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>6. Dati fuori dall'Unione europea</h2>
+        <p>
+          Cloudflare ha sede negli Stati Uniti e può trattare i dati fuori dall'Unione europea; dichiara di aderire
+          all'EU-U.S. Data Privacy Framework e di usare le clausole contrattuali standard approvate dalla Commissione
+          europea. La OpenStreetMap Foundation ha sede nel Regno Unito. PVGIS è un servizio della Commissione europea.
+        </p>
+      </section>
+
+      <section>
+        <h2>7. I tuoi diritti</h2>
+        <p>
+          Puoi chiedere l'accesso ai tuoi dati, la rettifica, la cancellazione, la limitazione del trattamento, la
+          portabilità, e opporti al trattamento (articoli 15-22 del GDPR), scrivendo a
+          <a href="mailto:%IRRADIA_EMAIL%">%IRRADIA_EMAIL%</a>. Poiché Irradia non conserva dati, di solito non avrà nulla da
+          mostrarti; per i dati che Cloudflare, la Commissione europea e la OpenStreetMap Foundation trattano come titolari
+          autonomi puoi rivolgerti anche direttamente a loro.
+        </p>
+        <p>
+          Se ritieni che i tuoi dati siano trattati in modo non corretto, puoi presentare reclamo al Garante per la
+          protezione dei dati personali (<a href="https://www.garanteprivacy.it" target="_blank" rel="noopener">www.garanteprivacy.it</a>)
+          o all'autorità di controllo del Paese dell'Unione europea in cui vivi o lavori.
+        </p>
+      </section>
+
+      <section>
+        <h2>8. Avvertenza sulla stima</h2>
+        <p>
+          Irradia è un progetto personale e dimostrativo, offerto gratuitamente così com'è. La produzione mostrata è una
+          stima calcolata con modelli fisici pubblicati e con i dati meteo storici di PVGIS: non è una consulenza tecnica,
+          non sostituisce il sopralluogo e il progetto di un tecnico qualificato e non garantisce la produzione reale, che
+          dipende anche da ombre di edifici e alberi vicini, stato dei pannelli, guasti e meteo di ogni anno. Il servizio
+          può contenere errori e può cambiare o essere interrotto in qualsiasi momento. Irradia è indipendente: non è
+          collegato alla Commissione europea né al suo Centro comune di ricerca (JRC), e non ha la loro approvazione.
+        </p>
+      </section>
+
+      <section>
+        <h2>9. Modifiche</h2>
+        <p>Se questa informativa cambia, la nuova versione sarà pubblicata qui con la data aggiornata.</p>
+      </section>
     </main>
+
+    <footer>
+      <p>
+        Licenze delle librerie e dei caratteri usati dal sito: pagina
+        «<a href="/licenze" target="_blank" rel="noopener">Licenze</a>». Per tornare a Irradia chiudi questa scheda.
+      </p>
+    </footer>
   </body>
 </html>

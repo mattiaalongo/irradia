@@ -576,6 +576,9 @@ test.describe('attribuzione e controlli', () => {
       const link = attr.getByRole('link', { name: 'OpenStreetMap' })
       await expect(link).toBeVisible()
       await expect(link).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright')
+      const segnala = attr.getByRole('link', { name: 'Segnala un errore nella mappa' })
+      await expect(segnala).toBeVisible()
+      await expect(segnala).toHaveAttribute('href', 'https://www.openstreetmap.org/fixthemap')
 
       const stili = await page.evaluate(() => {
         const q = (s: string) => document.querySelector(s) as HTMLElement
@@ -603,7 +606,7 @@ test.describe('attribuzione e controlli', () => {
     await orologioFermo(page)
     await avvio(page, pvgis)
     await attendiMappa(page)
-    const l = page.locator('.leaflet-control-attribution a')
+    const l = page.locator('.leaflet-control-attribution').getByRole('link', { name: 'OpenStreetMap' })
     const href = new URL((await l.getAttribute('href'))!)
     expect(href.protocol).toBe('https:')
     expect(href.hostname).toBe('www.openstreetmap.org')

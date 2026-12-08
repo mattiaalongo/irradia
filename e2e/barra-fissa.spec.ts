@@ -127,7 +127,8 @@ test.describe('impaginazione della barra', () => {
       expect(bw, 'la barra non deve traboccare').toBe(true)
 
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-      const nota = page.getByText(/^Dati: anno meteorologico tipo PVGIS/)
+      // L'ultimo testo della pagina è la riga dei collegamenti del piè di pagina (dopo privacy e avvertenza).
+      const nota = page.locator('footer.site-footer .site-footer-links')
       await expect(nota).toBeInViewport({ ratio: 1 })
       const b = await barra(page).boundingBox()
       const n = await nota.boundingBox()
@@ -182,12 +183,12 @@ test.describe('impaginazione della barra', () => {
     await page.setViewportSize({ width: 819, height: 800 })
     await expect(barra(page)).toBeVisible()
     await expect(barra(page)).toBeInViewport({ ratio: 1 })
-    const pad = await page.evaluate(() => getComputedStyle(document.querySelector('main')!).paddingBottom)
-    expect(parseFloat(pad)).toBeGreaterThanOrEqual(32 + 56)
+    const pad = await page.evaluate(() => getComputedStyle(document.body).paddingBottom)
+    expect(parseFloat(pad)).toBeGreaterThanOrEqual(56)
     await page.setViewportSize({ width: 820, height: 800 })
     await expect(barra(page)).toBeHidden()
-    const pad2 = await page.evaluate(() => getComputedStyle(document.querySelector('main')!).paddingBottom)
-    expect(parseFloat(pad2)).toBeLessThan(88)
+    const pad2 = await page.evaluate(() => getComputedStyle(document.body).paddingBottom)
+    expect(parseFloat(pad2)).toBeLessThan(56)
   })
 })
 

@@ -78,7 +78,7 @@ test.describe('contrasto della nota sotto il totale', () => {
       await page.emulateMedia({ colorScheme })
       await orologioFermo(page)
       await avvio(page, pvgis)
-      const nota = totale(page).getByText(/^Stima su un anno tipo/)
+      const nota = totale(page).getByText(/Stima su un anno tipo/)
       await expect(nota).toBeVisible()
 
       const { testo, sfondi, opacita } = await coloriEffettivi(nota)
