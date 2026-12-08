@@ -8,8 +8,11 @@
  * `auto-trailing-slash`) e da `vite preview`. Si aprono in una nuova scheda per non far perdere i
  * parametri inseriti (stanno solo in memoria). `rel="noopener"` e mai `noreferrer`: il Referer non va
  * tolto (regola per OpenStreetMap); `target="_blank"` implica già noopener nei browser moderni, ma
- * scriverlo costa poco ed è esplicito. Il testo «(si apre in una nuova scheda)» è dentro il
- * collegamento, quindi fa parte del suo nome accessibile e si vede anche a chi non usa un lettore.
+ * scriverlo costa poco ed è esplicito. Testo visibile solo «Informativa sulla privacy» e «Licenze»,
+ * sottolineati (decisione del PO dell'08/12/2026, dopo l'unione della PR #86); l'avviso «(si apre in
+ * una nuova scheda)» resta nel nome accessibile (`aria-label`, come il collegamento PVGIS), perché chi
+ * usa un lettore di schermo non vede che si apre un'altra scheda (WCAG 3.2.5, tecnica G201). Il nome
+ * accessibile inizia con il testo visibile (WCAG 2.5.3, «label in name»).
  */
 import { CONTACT_EMAIL } from '../shared/contact'
 
@@ -41,8 +44,8 @@ export const CONTACT_LABEL = 'Contatti:'
 
 function DocumentLink({ href, label }: { href: string; label: string }) {
   return (
-    <a href={href} target="_blank" rel="noopener">
-      {label} {NEW_TAB_NOTE}
+    <a href={href} target="_blank" rel="noopener" aria-label={`${label} ${NEW_TAB_NOTE}`}>
+      {label}
     </a>
   )
 }
