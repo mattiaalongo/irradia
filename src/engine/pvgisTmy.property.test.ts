@@ -65,6 +65,27 @@ function buildTargets(row: number, monthIdx: number): Target[] {
   return t
 }
 
+/**
+ * Oracolo: vero se la riga `row` dell'anno tipo (0-8759, ora UTC dall'inizio del calendario non
+ * bisestile del TMY) cade nella finestra in cui il motore accetta un vento negativo e lo porta a 0:
+ * ultime 8 ore di un mese o prime 8 del successivo, compreso il passaggio 31/12 → 1/1 (issue #28,
+ * decisione del PO del 10/11/2026; casi espliciti in `pvgisTmy.test.ts`).
+ *
+ * È scritto apposta in modo DIVERSO da `isNearMonthJunction` del motore (che sposta un `Date` di ±8 h
+ * e confronta il mese UTC): qui solo aritmetica intera sugli inizi dei mesi in ore. Una seconda
+ * formulazione indipendente, non una copia, così un errore nel motore non si ripete nell'oracolo
+ * (issue #92).
+ */
+const DAYS_PER_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31] // anno non bisestile
+const JUNCTION_HOURS = 8 // issue #28
+const MONTH_STARTS_H: number[] = DAYS_PER_MONTH.reduce((inizi, giorni) => [...inizi, inizi[inizi.length - 1] + giorni * 24], [0])
+// MONTH_STARTS_H = [0, 744, 1416, …, 8016, 8760]: l'ultimo (8760) è l'inizio del gennaio successivo,
+// che chiude la finestra delle ultime ore dell'anno.
+
+function isMonthJunctionRow(row: number): boolean {
+  return MONTH_STARTS_H.some((b) => b - JUNCTION_HOURS <= row && row <= b + JUNCTION_HOURS - 1)
+}
+
 /** Valori sbagliati per il TIPO del campo: per i numeri testi/null/NaN/…, per i testi numeri/null/…. */
 const BAD_FOR_NUMBER: unknown[] = ['abc', '12.5', '', null, Number.NaN, Infinity, -Infinity, {}, [], [1], true]
 const BAD_FOR_STRING: unknown[] = [12, 0, null, Number.NaN, {}, [], false]
@@ -74,8 +95,21 @@ describe('parsePvgisTmy (proprietà)', () => {
     expect(() => parsePvgisTmy(raw)).not.toThrow()
   })
 
-  it('una modifica casuale (tipo sbagliato, null, NaN, chiave tolta, negativo) dà sempre PvgisError', () => {
+  it('oracolo della finestra di raccordo tra mesi (#28): casi noti e 192 ore su 8760', () => {
+    expect(MONTH_STARTS_H).toHaveLength(13)
+    expect(MONTH_STARTS_H[12]).toBe(8760)
+    for (const r of [0, 7, 736, 751, 1408, 8752, 8759]) expect(isMonthJunctionRow(r), `riga ${r}`).toBe(true)
+    for (const r of [8, 735, 752, 1407, 8751]) expect(isMonthJunctionRow(r), `riga ${r}`).toBe(false)
+    // 12 cambi di mese × 16 ore (8 prima e 8 dopo; il 31/12 → 1/1 si divide tra la fine e l'inizio).
+    let n = 0
+    for (let r = 0; r < 8760; r++) if (isMonthJunctionRow(r)) n++
+    expect(n).toBe(192)
+  })
+
+  it('una modifica casuale (tipo sbagliato, null, NaN, chiave tolta, negativo) dà PvgisError, salvo il vento negativo nella finestra di raccordo (#28)', () => {
     const bersaglio = buildTargets(0, 0).length
+    const tiWS10m = buildTargets(0, 0).findIndex((t) => t.nome === 'tmy_hourly[0].WS10m')
+    expect(tiWS10m).toBeGreaterThanOrEqual(0)
     fc.assert(
       fc.property(
         fc.integer({ min: 0, max: bersaglio - 1 }),
@@ -88,21 +122,42 @@ describe('parsePvgisTmy (proprietà)', () => {
           const holder = target.holder()
           const originale = holder[target.key]
           try {
+            let iniettato: unknown
             if (modo === 'rimossa') delete holder[target.key]
-            else if (modo === 'negativo' && target.nonNegative) holder[target.key] = -(Math.abs(Number(originale)) + 0.01)
+            else if (modo === 'negativo' && target.nonNegative) holder[target.key] = iniettato = -(Math.abs(Number(originale)) + 0.01)
             else {
               const lista = target.kind === 'number' ? BAD_FOR_NUMBER : BAD_FOR_STRING
               holder[target.key] = lista[scelta % lista.length]
             }
             // `negativo` su un campo che ammette negativi non è una modifica invalida: la saltiamo.
             fc.pre(!(modo === 'negativo' && !target.nonNegative))
-            expect(() => parsePvgisTmy(raw), target.nome).toThrow(PvgisError)
+            const ventoInFinestra =
+              modo === 'negativo' && target.nome === `tmy_hourly[${row}].WS10m` && isMonthJunctionRow(row)
+            if (ventoInFinestra) {
+              // Issue #28: accettato, portato a 0 m/s e registrato con il valore originale.
+              const tmy = parsePvgisTmy(raw)
+              expect(tmy.windSpeedClamped, target.nome).toEqual([{ index: row, originalMs: iniettato }])
+              expect(tmy.hours[row].windSpeedMs, target.nome).toBe(0)
+            } else {
+              expect(() => parsePvgisTmy(raw), target.nome).toThrow(PvgisError)
+            }
           } finally {
             holder[target.key] = originale
           }
         },
       ),
-      { numRuns: 50 },
+      {
+        numRuns: 50,
+        // Casi fissi del vento negativo: a caso la combinazione «WS10m orario + negativo + riga nella
+        // finestra» esce con probabilità ≈ 0,03 % per esecuzione, quindi non sarebbe mai provata.
+        // Il primo (riga 0, inizio di gennaio) è il controesempio trovato con FC_SEED=123 (issue #92);
+        // il secondo è la prima riga fuori finestra (deve fallire); il terzo una riga in mezzo a giugno.
+        examples: [
+          [tiWS10m, 0, 0, 'negativo', 0],
+          [tiWS10m, 8, 0, 'negativo', 0],
+          [tiWS10m, 4000, 0, 'negativo', 0],
+        ],
+      },
     )
     expect(() => parsePvgisTmy(raw)).not.toThrow() // il fixture è stato ripristinato
   }, TIMEOUT_MS)
