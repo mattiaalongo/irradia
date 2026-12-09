@@ -10,14 +10,15 @@
   </head>
   <body>
     <!--
-      TESTO APPROVATO DAL PO l'08/12/2026 (fase 6, PR 3, issue #77, decisione D9), parola per parola.
+      TESTO APPROVATO DAL PO l'08/12/2026 (fase 6, PR 3, issue #77, decisione D9), parola per parola;
+      modifiche approvate dal PO il 09/12/2026 (issue #94: un solo aspetto, nessuna voce salvata).
       NON modificarlo senza una nuova approvazione: src/test/informativa.test.ts ne controlla l'impronta.
       I segnaposto %IRRADIA_CONTROLLER% e %IRRADIA_EMAIL% li sostituisce la build con i valori di
       src/shared/contact.ts.
     -->
     <header>
       <h1>Informativa sulla privacy di Irradia</h1>
-      <p class="updated">Ultimo aggiornamento: 8 dicembre 2026</p>
+      <p class="updated">Ultimo aggiornamento: 9 dicembre 2026</p>
     </header>
 
     <main>
@@ -86,9 +87,9 @@
 
         <h3>Sul tuo dispositivo</h3>
         <p>
-          Irradia non usa cookie. Salva una sola informazione nella memoria del browser (voce «<code>irradia.look</code>»):
-          l'aspetto della pagina che hai scelto, Strumento o Giornata di sole, per riproporlo alla visita successiva. Resta
-          finché non la cancelli, cancellando i dati del sito dal browser.
+          Irradia non usa cookie e non salva nulla nella memoria del browser. Le versioni precedenti potevano salvarvi
+          l'aspetto della pagina che avevi scelto (voce «<code>irradia.look</code>»): se è ancora presente, Irradia la
+          cancella la prima volta che riapri il sito.
         </p>
         <p>
           Posizioni e parametri non vengono salvati: le posizioni già consultate restano nella memoria della pagina e
@@ -117,8 +118,9 @@
             Regolamento (UE) 2016/679, «GDPR»).
           </li>
           <li>
-            Ricordare l'aspetto della pagina: è una preferenza che chiedi tu, e la memorizzazione serve solo a fornirla
-            (art. 122 del Codice in materia di protezione dei dati personali); per questo non serve il tuo consenso.
+            Cancellare la voce «<code>irradia.look</code>» lasciata dalle versioni precedenti: serve solo a togliere dal
+            tuo dispositivo un'informazione che Irradia non usa più, senza leggerla né trasmetterla (art. 122 del Codice in
+            materia di protezione dei dati personali); per questo non serve il tuo consenso.
           </li>
         </ul>
         <p>
@@ -131,7 +133,6 @@
         <h2>5. Per quanto tempo</h2>
         <ul>
           <li>Irradia: nessun dato conservato.</li>
-          <li>Memoria del browser (aspetto della pagina): finché non la cancelli.</li>
           <li>Cloudflare, Commissione europea (PVGIS) e OpenStreetMap Foundation: per i tempi indicati nelle loro informative.</li>
         </ul>
       </section>

@@ -1,6 +1,8 @@
 /**
  * Piè di pagina: privacy e avvertenza. Testi approvati dal PO l'08/12/2026 (fase 6, PR 3, decisione
- * D8, issue #77), che sostituiscono quelli del 14/11/2026. Si modificano qui, in un solo punto;
+ * D8, issue #77), che sostituiscono quelli del 14/11/2026; seconda frase della privacy cambiata con
+ * l'approvazione del PO del 09/12/2026 (#94: un solo aspetto, nulla salvato sul dispositivo). Si
+ * modificano qui, in un solo punto;
  * `SiteFooter.test.tsx` li controlla parola per parola.
  *
  * Collegamenti alle pagine statiche `informativa.html` e `licenze.html`: indirizzi senza estensione
@@ -20,8 +22,7 @@ export const PRIVACY_TITLE = 'Privacy.'
 
 export const PRIVACY_BODY =
   'Irradia non ha account, non usa cookie e non conserva i tuoi dati. ' +
-  'Sul tuo dispositivo salva solo l\'aspetto della pagina che hai scelto (Strumento o Giornata di sole); ' +
-  'posizioni e parametri restano nella pagina aperta e spariscono quando la chiudi. ' +
+  'Sul tuo dispositivo non salva nulla: posizioni e parametri restano nella pagina aperta e spariscono quando la chiudi. ' +
   'Il sito è ospitato da Cloudflare, che riceve il tuo indirizzo IP. ' +
   'Per calcolare la produzione, le coordinate scelte (arrotondate a circa 11 m) passano da Cloudflare a PVGIS, ' +
   'il servizio della Commissione europea che fornisce i dati sull\'irraggiamento, che non riceve il tuo indirizzo IP. ' +

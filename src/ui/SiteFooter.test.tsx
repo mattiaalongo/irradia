@@ -2,15 +2,14 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { CONTACT_EMAIL } from '../shared/contact'
 import SiteFooter, { PRIVACY_BODY, PRIVACY_TITLE, WARNING_BODY, WARNING_TITLE } from './SiteFooter'
-import { LOOK_LABELS } from './look'
 
 const html = renderToStaticMarkup(<SiteFooter />)
 
 describe('SiteFooter', () => {
-  it('testo della privacy approvato dal PO l\'08/12/2026 (D8), parola per parola', () => {
+  it('testo della privacy approvato dal PO l\'08/12/2026 (D8) e modificato il 09/12/2026 (#94), parola per parola', () => {
     expect(PRIVACY_TITLE).toBe('Privacy.')
     expect(PRIVACY_BODY).toBe(
-      'Irradia non ha account, non usa cookie e non conserva i tuoi dati. Sul tuo dispositivo salva solo l\'aspetto della pagina che hai scelto (Strumento o Giornata di sole); posizioni e parametri restano nella pagina aperta e spariscono quando la chiudi. Il sito è ospitato da Cloudflare, che riceve il tuo indirizzo IP. Per calcolare la produzione, le coordinate scelte (arrotondate a circa 11 m) passano da Cloudflare a PVGIS, il servizio della Commissione europea che fornisce i dati sull\'irraggiamento, che non riceve il tuo indirizzo IP. La mappa scarica le immagini da OpenStreetMap, che riceve il tuo indirizzo IP e la zona che stai guardando.',
+      'Irradia non ha account, non usa cookie e non conserva i tuoi dati. Sul tuo dispositivo non salva nulla: posizioni e parametri restano nella pagina aperta e spariscono quando la chiudi. Il sito è ospitato da Cloudflare, che riceve il tuo indirizzo IP. Per calcolare la produzione, le coordinate scelte (arrotondate a circa 11 m) passano da Cloudflare a PVGIS, il servizio della Commissione europea che fornisce i dati sull\'irraggiamento, che non riceve il tuo indirizzo IP. La mappa scarica le immagini da OpenStreetMap, che riceve il tuo indirizzo IP e la zona che stai guardando.',
     )
   })
 
@@ -19,10 +18,6 @@ describe('SiteFooter', () => {
     expect(WARNING_BODY).toBe(
       'Irradia è un progetto dimostrativo e indipendente, non collegato alla Commissione europea. I valori sono stime calcolate con modelli fisici e dati meteo storici: non sono una consulenza tecnica né una garanzia di produzione. Prima di acquistare o installare un impianto, rivolgiti a un tecnico qualificato.',
     )
-  })
-
-  it('i nomi degli aspetti citati sono quelli dell\'interruttore', () => {
-    expect(PRIVACY_BODY).toContain(`(${LOOK_LABELS.a} o ${LOOK_LABELS.b})`)
   })
 
   it('è un <footer> con due paragrafi a titolo in grassetto e la riga dei collegamenti', () => {
