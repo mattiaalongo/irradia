@@ -16,7 +16,6 @@ match the files in package version 5.3.0 (also in earlier versions).
 | File | Family | npm package | SHA-256 |
 |---|---|---|---|
 | `barlow-latin-400-normal.woff2` | Barlow | `@fontsource/barlow` 5.3.0 | `b0a8ad37ac45f5fb22ced461576db72e44e295107aad7a9c8a7a4bad728fd03b` |
-| `barlow-latin-500-normal.woff2` | Barlow | `@fontsource/barlow` 5.3.0 | `cd759df8ef9efc98fee14307b4eb5ba27f08b1f8f2f3ad2872432e25c89907a8` |
 | `barlow-latin-600-normal.woff2` | Barlow | `@fontsource/barlow` 5.3.0 | `4b52ddd4836b592df0e4832b8286956883cdc651b015126bdd18f184b7f90cc3` |
 | `barlow-semi-condensed-latin-600-normal.woff2` | Barlow Semi Condensed | `@fontsource/barlow-semi-condensed` 5.3.0 | `f158417e9207b5362f9b71a2fe779ce5bb836ad972f38445c3163af39d2c998d` |
 | `figtree-latin-wght-normal.woff2` | Figtree (variable) | `@fontsource-variable/figtree` 5.3.0 | `4ba7d3d096695818fe0686be4f1e82c6b05134e18a22260336130335027462dd` |
