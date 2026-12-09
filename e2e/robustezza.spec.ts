@@ -1,74 +1,10 @@
-import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { DEBOUNCE_MS, ETICHETTE, MILANO, avvio, campo, contrasto, impostaPosizione, orologioFermo, slider, totale } from './helpers'
 
-// Prove "cattive" e di aspetto del nuovo disegno (#56): testo strano nei campi, ridimensionamento, contrasto
-// di ogni testo in chiaro e scuro, errore di PVGIS con i nuovi stili, barra fissa scura da 64 px.
-
-/** Contrasto di ogni testo visibile della pagina (HTML e SVG) sul suo sfondo effettivo; restituisce i peggiori. */
-async function testiDebili(page: Page, soglia: number): Promise<string[]> {
-  const raw = await page.evaluate(() => {
-    const sfondo = (el: Element): string => {
-      for (let e: Element | null = el; e; e = e.parentElement) {
-        const s = getComputedStyle(e)
-        if (e instanceof SVGElement && e.tagName === 'svg') continue
-        const bg = s.backgroundColor
-        if (!/rgba?\(.*,\s*0\)$/.test(bg) && bg !== 'transparent') return bg
-        if (s.backgroundImage !== 'none') return 'GRADIENTE'
-      }
-      return getComputedStyle(document.body).backgroundColor
-    }
-    const out: { nome: string; fg: string; bg: string }[] = []
-    for (const el of document.querySelectorAll('body *')) {
-      if (el.closest('.leaflet-container')) continue // tessere e controlli di Leaflet: altra prova
-      const diretto = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim() !== '')
-      if (!diretto) continue
-      if (el.getClientRects().length === 0 && !(el instanceof SVGElement)) continue
-      const s = getComputedStyle(el)
-      if (s.visibility === 'hidden' || s.display === 'none' || s.opacity === '0') continue
-      if (el.closest('details:not([open])') && !el.closest('summary')) continue
-      const fg = el instanceof SVGElement ? s.fill : s.color
-      out.push({ nome: `${el.tagName.toLowerCase()}.${el.getAttribute('class') ?? ''} "${el.textContent!.trim().slice(0, 30)}"`, fg, bg: sfondo(el) })
-    }
-    return out
-  })
-  return raw
-    .filter((t) => t.bg !== 'GRADIENTE' && t.fg !== 'none')
-    .map((t) => ({ n: t.nome, c: contrasto(t.fg, t.bg) }))
-    .filter((t) => t.c < soglia)
-    .map((t) => `${t.n}: ${t.c.toFixed(2)}`)
-}
-
-for (const colorScheme of ['light', 'dark'] as const) {
-  for (const larghezza of [1280, 390, 360]) {
-    test.describe(`contrasti, tema ${colorScheme}, ${larghezza} px`, () => {
-      test('ogni testo della pagina ≥ 4,5:1 sul colore calcolato dal browser', async ({ page, pvgis }) => {
-        await page.emulateMedia({ colorScheme })
-        await page.setViewportSize({ width: larghezza, height: 900 })
-        await orologioFermo(page)
-        await avvio(page, pvgis)
-        await page.getByText('Come è calcolata la stima').click()
-        await page.getByText('Tabella dei valori mensili').click()
-        expect(await testiDebili(page, 4.5)).toEqual([])
-      })
-
-      test('stato non aggiornato + errore: ancora tutti i testi ≥ 4,5:1', async ({ page, pvgis, consoleGuard }) => {
-        consoleGuard.allow(/Failed to load resource/)
-        await page.emulateMedia({ colorScheme })
-        await page.setViewportSize({ width: larghezza, height: 900 })
-        await orologioFermo(page)
-        await avvio(page, pvgis)
-        pvgis.fail(400, 'Location over the sea. Please, select another location')
-        await impostaPosizione(page, MILANO.lat, MILANO.lon)
-        await page.clock.runFor(DEBOUNCE_MS)
-        await expect(page.getByRole('alert')).toBeVisible()
-        expect(await testiDebili(page, 4.5)).toEqual([])
-        const m = await page.evaluate(() => ({ s: document.documentElement.scrollWidth, c: document.documentElement.clientWidth }))
-        expect(m.s).toBeLessThanOrEqual(m.c)
-      })
-    })
-  }
-}
+// Prove "cattive" del disegno (#56, #94): testo strano nei campi, ridimensionamento, errore di PVGIS con
+// messaggio enorme, barra fissa scura da 64 px.
+// I contrasti dei testi sono in contrasti.spec.ts: la vecchia prova «ogni testo ≥ 4,5:1» di questo file
+// (`testiDebili`) risaliva agli antenati e non vedeva il cielo (`main::before`), quindi dava esiti falsi.
 
 test.describe('barra fissa scura (telefono)', () => {
   for (const colorScheme of ['light', 'dark'] as const) {
@@ -221,8 +157,8 @@ test.describe('tastiera rapida e ridimensionamento', () => {
   test('il cambio di tema chiaro/scuro con un comando a fuoco mantiene l\'anello e il valore', async ({ page, pvgis }) => {
     await orologioFermo(page)
     await avvio(page, pvgis)
-    await campo(page, ETICHETTE.lon).focus()
-    await page.keyboard.press('Tab')
+    await page.locator('body').click({ position: { x: 1, y: 1 } })
+    await page.keyboard.press('Tab') // #94: il primo punto di sosta è il comando dell'inclinazione
     const t = slider(page, ETICHETTE.inclinazione)
     await expect(t).toBeFocused()
     for (const tema of ['dark', 'light', 'dark'] as const) {

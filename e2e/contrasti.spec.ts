@@ -2,10 +2,14 @@ import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { DEBOUNCE_MS, MILANO, avvio, contrasto, impostaPosizione, orologioFermo } from './helpers'
 
-// Contrasti dei DUE aspetti (A «Strumento», B «Giornata di sole»), chiaro e scuro, sui colori REALI
-// calcolati dal browser (#56 parte 2). Nell'aspetto B la scena ha una SFUMATURA (cielo): ogni elemento
-// che sta sul cielo è misurato contro ENTRAMBI gli estremi (--sky-top e --sky-bot) e vale il peggiore.
-// Soglie: testi ≥ 4,5:1 (WCAG 1.4.3); parti grafiche, cornice «non aggiornato», anello di focus ≥ 3:1 (1.4.11).
+// Contrasti dell'unico aspetto («Giornata di sole», #94), chiaro e scuro, sui colori REALI calcolati dal
+// browser. La scena ha una SFUMATURA (cielo, `main::before`): ogni elemento che sta sul cielo è misurato
+// contro ENTRAMBI gli estremi (--sky-top e --sky-bot) e vale il peggiore. Soglie: testi ≥ 4,5:1 (WCAG 1.4.3);
+// parti grafiche, cornice «non aggiornato», anello di focus ≥ 3:1 (1.4.11). In più, i valori minimi
+// dichiarati in CLAUDE.md (testo secondario 5,09 chiaro / 4,57 scuro; arco vuoto dei comandi 3,77 / 3,39;
+// barre 5,61 / 8,32; anello di focus ≥ 8,82): se un colore peggiora, la prova fallisce anche sopra 4,5 o 3.
+// NB: la prova «ogni testo ≥ 4,5» di aspetto-nuovo.spec.ts (`testiDebili`) è stata tolta: risaliva agli
+// antenati con `backgroundColor` e non vedeva il cielo (pseudo-elemento), quindi misurava il fondo sbagliato.
 
 /** `fg2`: secondo colore dello stesso elemento (cursore = riempimento + bordo): basta che UNO dei due si stacchi dal fondo. */
 interface Voce { nome: string; fg: string; fg2?: string; bgs: string[]; soglia: number }
@@ -13,7 +17,6 @@ interface Voce { nome: string; fg: string; fg2?: string; bgs: string[]; soglia: 
 /** Misure fatte nella pagina: colore calcolato del primo piano e fondi possibili (uno, o i due estremi del cielo). */
 async function misura(page: Page, conStale: boolean): Promise<Voce[]> {
   return page.evaluate((conStale) => {
-    const root = document.documentElement
     const rgb = (v: string): string => {
       const e = document.createElement('i')
       e.style.color = `var(${v})`
@@ -22,8 +25,7 @@ async function misura(page: Page, conStale: boolean): Promise<Voce[]> {
       e.remove()
       return c
     }
-    const B = root.getAttribute('data-look') === 'b'
-    const cielo = B ? [rgb('--sky-top'), rgb('--sky-bot')] : []
+    const cielo = [rgb('--sky-top'), rgb('--sky-bot')]
     const opaco = (c: string) => !/rgba?\(.*,\s*0\)$/.test(c) && c !== 'transparent'
     /** Fondi possibili dietro un elemento: primo antenato con colore pieno; se manca e sta sul cielo, i due estremi. */
     const fondi = (el: Element): string[] => {
@@ -33,7 +35,7 @@ async function misura(page: Page, conStale: boolean): Promise<Voce[]> {
         const bg = getComputedStyle(e).backgroundColor
         if (opaco(bg)) return [bg]
         if (e.tagName === 'MAIN' || e === document.body) break
-        if (B && e.matches('.scene, main > header') ) return cielo
+        if (e.matches('.scene, main > header')) return cielo
       }
       return [getComputedStyle(document.body).backgroundColor]
     }
@@ -62,7 +64,6 @@ async function misura(page: Page, conStale: boolean): Promise<Voce[]> {
       ['.scene-dials .num', 'borderTopColor', 'bordo dei campi (sul cielo)'],
       ['.params .num', 'borderTopColor', 'bordo dei campi (sul fondo)'],
       ['.chart-bar-fill', 'fill', 'barre del grafico'],
-      ['.look-options', 'borderTopColor', 'bordo dell\'interruttore'],
     ]
     for (const [sel, prop, etichetta] of grafiche) {
       const els = [...document.querySelectorAll(sel)]
@@ -71,7 +72,7 @@ async function misura(page: Page, conStale: boolean): Promise<Voce[]> {
         const fg = s[prop]
         if (!fg || fg === 'none') continue
         // Il cursore giallo e gli archi nel cielo: fondo = cielo; l'ago è disegnato su fondo = antenato.
-        out.push({ nome: `grafica ${etichetta}`, fg, bgs: fondi(el.closest('.look-options') ? el.parentElement! : el), soglia: 3 })
+        out.push({ nome: `grafica ${etichetta}`, fg, bgs: fondi(el), soglia: 3 })
       }
     }
     // Cursore dei comandi: riempimento o bordo, basta che uno si stacchi dal fondo.
@@ -79,11 +80,11 @@ async function misura(page: Page, conStale: boolean): Promise<Voce[]> {
       const st = getComputedStyle(el)
       out.push({ nome: 'grafica cursore dei comandi (riempimento o bordo)', fg: st.fill, fg2: st.stroke, bgs: fondi(el), soglia: 3 })
     }
-    // Anello di focus: colore della variabile, sul cielo (B) e sul fondo pagina.
+    // Anello di focus: colore della variabile, sul cielo e sul fondo pagina.
     out.push({ nome: 'anello di focus sul fondo pagina', fg: rgb('--focus-ring'), bgs: [getComputedStyle(document.body).backgroundColor], soglia: 3 })
-    if (B) out.push({ nome: 'anello di focus sul cielo', fg: rgb('--focus-ring'), bgs: cielo, soglia: 3 })
+    out.push({ nome: 'anello di focus sul cielo', fg: rgb('--focus-ring'), bgs: cielo, soglia: 3 })
     // Cursori degli slider (pseudo-elementi: non leggibili dal browser, si usano le variabili).
-    if (B) {
+    {
       out.push({ nome: 'slider: cursore (giallo-sole o bordo) vs fondo', fg: rgb('--signal'), fg2: rgb('--thumb-edge'), bgs: [getComputedStyle(document.body).backgroundColor], soglia: 3 })
       out.push({ nome: 'slider: parte vuota vs fondo', fg: rgb('--track'), bgs: [getComputedStyle(document.body).backgroundColor], soglia: 3 })
       out.push({ nome: 'slider: parte piena vs fondo', fg: rgb('--bar'), bgs: [getComputedStyle(document.body).backgroundColor], soglia: 3 })
@@ -102,54 +103,86 @@ async function misura(page: Page, conStale: boolean): Promise<Voce[]> {
 const peggiore = (v: Voce) =>
   Math.min(...v.bgs.map((bg) => Math.max(contrasto(v.fg, bg), v.fg2 ? contrasto(v.fg2, bg) : 0)))
 
-for (const look of ['a', 'b'] as const) {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`contrasti: aspetto ${look.toUpperCase()}, tema ${colorScheme} (fondo peggiore della sfumatura)`, async ({ page, pvgis }) => {
-      await page.emulateMedia({ colorScheme })
-      await page.setViewportSize({ width: 1280, height: 900 })
-      await orologioFermo(page)
-      await avvio(page, pvgis)
-      if (look === 'b') await page.getByRole('radio', { name: 'Giornata di sole', exact: true }).check()
-      await page.getByText('Come è calcolata la stima').click()
-      await page.getByText('Tabella dei valori mensili').click()
-      const voci = await misura(page, false)
-      const sotto = voci.filter((v) => peggiore(v) < v.soglia).map((v) => `${v.nome}: ${peggiore(v).toFixed(2)} < ${v.soglia}`)
-      // Tabella dei valori (una riga per voce distinta, il peggiore per nome).
-      const perNome = new Map<string, number>()
-      for (const v of voci) perNome.set(v.nome.replace(/ "[^"]*"$/, ''), Math.min(perNome.get(v.nome.replace(/ "[^"]*"$/, '')) ?? 99, peggiore(v)))
-      console.log(`# ${look.toUpperCase()} ${colorScheme}\n` + [...perNome].map(([n, c]) => `${n}\t${c.toFixed(2)}`).join('\n'))
-      expect(sotto).toEqual([])
-    })
+/** Valori minimi dichiarati in CLAUDE.md (chiaro, scuro), con 0,01 di tolleranza sull'arrotondamento. */
+const TOLLERANZA = 0.01
+const MINIMI: { nome: string; chiaro: number; scuro: number; tipo: 'prefisso' | 'tuttiITesti' }[] = [
+  { nome: 'testo (secondario: il peggiore di tutti i testi)', chiaro: 5.09, scuro: 4.57, tipo: 'tuttiITesti' },
+  { nome: 'grafica arco vuoto dei comandi', chiaro: 3.77, scuro: 3.39, tipo: 'prefisso' },
+  { nome: 'grafica barre del grafico', chiaro: 5.61, scuro: 8.32, tipo: 'prefisso' },
+  { nome: 'anello di focus sul cielo', chiaro: 8.82, scuro: 8.82, tipo: 'prefisso' },
+  { nome: 'anello di focus sul fondo pagina', chiaro: 8.82, scuro: 8.82, tipo: 'prefisso' },
+]
+
+/** Peggiore contrasto per ogni nome distinto (i testi senza il contenuto tra virgolette). */
+function perNome(voci: Voce[]): Map<string, number> {
+  const m = new Map<string, number>()
+  for (const v of voci) {
+    const n = v.nome.replace(/ "[^"]*"$/, '')
+    m.set(n, Math.min(m.get(n) ?? 99, peggiore(v)))
   }
+  return m
 }
 
+function sottoMinimi(voci: Voce[], tema: 'chiaro' | 'scuro'): string[] {
+  const out: string[] = []
+  for (const min of MINIMI) {
+    const soglia = min[tema] - TOLLERANZA
+    const trovati =
+      min.tipo === 'tuttiITesti'
+        ? voci.filter((v) => v.nome.startsWith('testo '))
+        : voci.filter((v) => v.nome.startsWith(min.nome))
+    if (trovati.length === 0) {
+      out.push(`${min.nome}: nessuna misura (selettore cambiato?)`)
+      continue
+    }
+    const p = Math.min(...trovati.map(peggiore))
+    if (p < soglia) out.push(`${min.nome}: ${p.toFixed(2)} < ${min[tema]} (${tema})`)
+  }
+  return out
+}
+
+/** Ricava il tema delle prove: stesso nome usato da `emulateMedia`. */
+const NOME_TEMA = { light: 'chiaro', dark: 'scuro' } as const
+
 for (const colorScheme of ['light', 'dark'] as const) {
-  test(`contrasti B con risultati non aggiornati: tema ${colorScheme}`, async ({ page, pvgis }) => {
+  test(`contrasti normale: tema ${colorScheme} (fondo peggiore della sfumatura)`, async ({ page, pvgis }) => {
     await page.emulateMedia({ colorScheme })
     await page.setViewportSize({ width: 1280, height: 900 })
     await orologioFermo(page)
     await avvio(page, pvgis)
-    await page.getByRole('radio', { name: 'Giornata di sole', exact: true }).check()
+    await page.getByText('Come è calcolata la stima').click()
+    await page.getByText('Tabella dei valori mensili').click()
+    const voci = await misura(page, false)
+    const sotto = voci.filter((v) => peggiore(v) < v.soglia).map((v) => `${v.nome}: ${peggiore(v).toFixed(2)} < ${v.soglia}`)
+    console.log(`# normale ${colorScheme}\n` + [...perNome(voci)].map(([n, c]) => `${n}\t${c.toFixed(2)}`).join('\n'))
+    expect(sotto).toEqual([])
+    expect(sottoMinimi(voci, NOME_TEMA[colorScheme])).toEqual([])
+  })
+
+  test(`contrasti con risultati non aggiornati: tema ${colorScheme}`, async ({ page, pvgis }) => {
+    await page.emulateMedia({ colorScheme })
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await orologioFermo(page)
+    await avvio(page, pvgis)
     await impostaPosizione(page, MILANO.lat, MILANO.lon)
     await expect(page.getByText('Valori della posizione precedente')).toHaveCount(2)
-    void DEBOUNCE_MS
     const voci = await misura(page, true)
+    const cornici = voci.filter((v) => v.nome.startsWith('cornice #42'))
+    expect(cornici.map((v) => v.nome).sort()).toEqual(['cornice #42 (sul cielo)', 'cornice #42 (sul fondo)'])
     const stale = voci.filter((v) => v.nome.startsWith('cornice #42') || /Valori della posizione|6\.498|kWh/.test(v.nome))
     expect(stale.length).toBeGreaterThan(2)
     const sotto = voci.filter((v) => peggiore(v) < v.soglia).map((v) => `${v.nome}: ${peggiore(v).toFixed(2)} < ${v.soglia}`)
-    console.log(`# B stale ${colorScheme}\n` + stale.map((v) => `${v.nome}\t${peggiore(v).toFixed(2)}`).join('\n'))
+    console.log(`# non aggiornato ${colorScheme}\n` + stale.map((v) => `${v.nome}\t${peggiore(v).toFixed(2)}`).join('\n'))
     expect(sotto).toEqual([])
+    expect(sottoMinimi(voci, NOME_TEMA[colorScheme])).toEqual([])
   })
-}
 
-for (const colorScheme of ['light', 'dark'] as const) {
-  test(`contrasti B con errore di PVGIS (messaggio e «Riprova» sulla scena): tema ${colorScheme}`, async ({ page, pvgis, consoleGuard }) => {
+  test(`contrasti con errore di PVGIS (messaggio e «Riprova» sulla scena): tema ${colorScheme}`, async ({ page, pvgis, consoleGuard }) => {
     consoleGuard.allow(/Failed to load resource/)
     await page.emulateMedia({ colorScheme })
     await page.setViewportSize({ width: 1280, height: 900 })
     await orologioFermo(page)
     await avvio(page, pvgis)
-    await page.getByRole('radio', { name: 'Giornata di sole', exact: true }).check()
     pvgis.gatewayError(502)
     await impostaPosizione(page, MILANO.lat, MILANO.lon)
     await page.clock.runFor(DEBOUNCE_MS)
@@ -158,7 +191,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const voci = await misura(page, true)
     const err = voci.filter((v) => /status|reload-button/.test(v.nome))
     expect(err.length).toBeGreaterThan(1)
-    console.log(`# B errore ${colorScheme}\n` + err.map((v) => `${v.nome}\t${peggiore(v).toFixed(2)}`).join('\n'))
+    console.log(`# errore ${colorScheme}\n` + err.map((v) => `${v.nome}\t${peggiore(v).toFixed(2)}`).join('\n'))
     expect(voci.filter((v) => peggiore(v) < v.soglia).map((v) => `${v.nome}: ${peggiore(v).toFixed(2)}`)).toEqual([])
+    expect(sottoMinimi(voci, NOME_TEMA[colorScheme])).toEqual([])
   })
 }

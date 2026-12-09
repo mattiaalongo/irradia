@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { expect, test, type LookOption, type PvgisMock } from './fixtures'
+import { expect, test, type PvgisMock } from './fixtures'
 // Testo approvato dal PO il 14/11/2026 (STALE_LABEL in src/ui/StaleResults.tsx): copiato qui di proposito,
 // così un cambio accidentale del testo fa fallire la prova (e tsc non importa il .tsx da e2e/).
 const STALE_LABEL = 'Valori della posizione precedente'
@@ -9,12 +9,11 @@ import { DEBOUNCE_MS, MILANO, ROMA, avvio, contrasto, impostaPosizione, orologio
 // Si prova in attesa di 0,8 s, download in sospeso ed errore (mare, HTTP 400), in tema chiaro e scuro,
 // a 1280 e 360 px; più forced-colors. Tutti i contrasti si calcolano dai colori calcolati dal browser.
 
-// Tutte le cornici «non aggiornato». In A è una sola (totale + grafico insieme); in B sono DUE (#56: una
-// attorno al totale, una attorno al grafico, ognuna con la sua etichetta). Le prove valgono per entrambi gli
-// aspetti: `look` arriva dall'opzione del progetto (A nel progetto `chromium`, B in `chromium-look-b`).
+// Tutte le cornici «non aggiornato»: sono SEMPRE DUE (#56, #94: una attorno al totale nella scena, una
+// attorno al grafico, ognuna con la sua etichetta).
 const blocco = (page: Page): Locator => page.locator('.stale-results')
 const nonAggiornati = (page: Page): Locator => page.locator('.stale-results.is-stale')
-const numeroBlocchi = (look: LookOption): number => (look === 'b' ? 2 : 1)
+const CORNICI = 2
 const etichetta = (page: Page): Locator => page.getByText(STALE_LABEL, { exact: true })
 const SEA = 'Location over the sea. Please, select another location'
 
@@ -22,7 +21,7 @@ type Stato = 'attesa' | 'download' | 'errore'
 const STATI: Stato[] = ['attesa', 'download', 'errore']
 
 /** Porta la pagina nello stato non aggiornato richiesto, a partire dal risultato di Roma (già caricato con `avvio`). Restituisce lo sblocco. */
-async function vaiANonAggiornato(page: Page, pvgis: PvgisMock, stato: Stato, look: LookOption): Promise<() => void> {
+async function vaiANonAggiornato(page: Page, pvgis: PvgisMock, stato: Stato): Promise<() => void> {
   let release = () => {}
   if (stato === 'errore') pvgis.fail(400, SEA)
   else if (stato === 'download') release = pvgis.hold().release
@@ -32,7 +31,7 @@ async function vaiANonAggiornato(page: Page, pvgis: PvgisMock, stato: Stato, loo
     await expect.poll(() => pvgis.count).toBe(2)
   }
   if (stato === 'errore') await expect(page.getByRole('alert')).toBeVisible()
-  await expect(nonAggiornati(page)).toHaveCount(numeroBlocchi(look))
+  await expect(nonAggiornati(page)).toHaveCount(CORNICI)
   return release
 }
 
@@ -118,14 +117,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
       })
 
       for (const stato of STATI) {
-        test(`${stato}: opacità 1, contrasto testi, cornice, barre, etichetta, posizione`, async ({ page, pvgis, look }) => {
-          const n = numeroBlocchi(look)
+        test(`${stato}: opacità 1, contrasto testi, cornice, barre, etichetta, posizione`, async ({ page, pvgis }) => {
+          const n = CORNICI
           await avvio(page, pvgis)
           const pronto = { misure: await misura(page), barre: await coloreBarre(page), hero: await offsetHero(page), stile: await stileBlocco(page) }
           expect(pronto.stile.colore, 'pronto: cornice trasparente').toMatch(/rgba\(0, 0, 0, 0\)|transparent/)
           await expect(etichetta(page)).toHaveCount(0)
 
-          const release = await vaiANonAggiornato(page, pvgis, stato, look)
+          const release = await vaiANonAggiornato(page, pvgis, stato)
           await expect(etichetta(page)).toHaveCount(n)
           for (let i = 0; i < n; i++) await expect(etichetta(page).nth(i)).toBeVisible()
 
@@ -175,9 +174,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
         })
       }
 
-      test('anello di focus del grafico (Tab) ≥ 3:1 mentre non aggiornato', async ({ page, pvgis, look }) => {
+      test('anello di focus del grafico (Tab) ≥ 3:1 mentre non aggiornato', async ({ page, pvgis }) => {
         await avvio(page, pvgis)
-        await vaiANonAggiornato(page, pvgis, 'errore', look)
+        await vaiANonAggiornato(page, pvgis, 'errore')
         const prima = page.locator('g.chart-bar[data-month="1"]')
         await page.getByRole('heading', { name: 'Produzione mese per mese (kWh)' }).focus().catch(() => {})
         await prima.focus()
@@ -218,21 +217,21 @@ test.describe('sezione e barra fissa', () => {
 })
 
 test.describe('casi limite', () => {
-  test('cambi rapidi di posizione: una sola etichetta per cornice e una sola richiesta dopo l’attesa', async ({ page, pvgis, look }) => {
+  test('cambi rapidi di posizione: una sola etichetta per cornice e una sola richiesta dopo l’attesa', async ({ page, pvgis }) => {
     await orologioFermo(page)
     await avvio(page, pvgis)
     await impostaPosizione(page, MILANO.lat, MILANO.lon)
     await page.clock.runFor(DEBOUNCE_MS / 2)
     await impostaPosizione(page, '43,5', '10,3')
-    await expect(etichetta(page)).toHaveCount(numeroBlocchi(look))
+    await expect(etichetta(page)).toHaveCount(CORNICI)
     await page.clock.runFor(DEBOUNCE_MS / 2)
-    await expect(etichetta(page)).toHaveCount(numeroBlocchi(look))
+    await expect(etichetta(page)).toHaveCount(CORNICI)
     await page.clock.runFor(DEBOUNCE_MS)
     await expect(etichetta(page)).toHaveCount(0)
     expect(pvgis.count).toBe(2)
   })
 
-  test('Riprova: l’etichetta resta durante il tentativo e sparisce al successo', async ({ page, pvgis, consoleGuard, look }) => {
+  test('Riprova: l’etichetta resta durante il tentativo e sparisce al successo', async ({ page, pvgis, consoleGuard }) => {
     consoleGuard.allow(/Failed to load resource/)
     await orologioFermo(page)
     await avvio(page, pvgis)
@@ -241,11 +240,11 @@ test.describe('casi limite', () => {
     await page.clock.runFor(DEBOUNCE_MS)
     const riprova = page.getByRole('button', { name: 'Riprova' })
     await expect(riprova).toBeVisible()
-    await expect(etichetta(page)).toHaveCount(numeroBlocchi(look))
+    await expect(etichetta(page)).toHaveCount(CORNICI)
     const rilascio = pvgis.hold()
     await riprova.click()
     await expect.poll(() => pvgis.count).toBe(3)
-    await expect(etichetta(page)).toHaveCount(numeroBlocchi(look))
+    await expect(etichetta(page)).toHaveCount(CORNICI)
     expect((await misura(page)).opacitaMax).toBe(1)
     rilascio.release()
     await expect(etichetta(page)).toHaveCount(0)
@@ -254,15 +253,15 @@ test.describe('casi limite', () => {
   // Il CSS dell'etichetta è in px: lo zoom del solo testo non la cambia, quindi si prova la larghezza
   // equivalente (reflow WCAG 1.4.10): 320 px e 280 px.
   for (const larghezza of [320, 280]) {
-    test(`${larghezza} px: etichetta non sovrapposta alla prima riga e dentro la cornice`, async ({ page, pvgis, consoleGuard, look }) => {
+    test(`${larghezza} px: etichetta non sovrapposta alla prima riga e dentro la cornice`, async ({ page, pvgis, consoleGuard }) => {
       consoleGuard.allow(/Failed to load resource/)
       await page.setViewportSize({ width: larghezza, height: 800 })
       await orologioFermo(page)
       await avvio(page, pvgis)
-      const n = numeroBlocchi(look)
+      const n = CORNICI
       const larghezzaPronto = await Promise.all(Array.from({ length: n }, (_, i) => blocco(page).nth(i).boundingBox().then((b) => b!.width)))
-      await vaiANonAggiornato(page, pvgis, 'download', look)
-      // Ogni cornice (una in A, due in B): la sua etichetta sta dentro di essa; la cornice non cambia larghezza.
+      await vaiANonAggiornato(page, pvgis, 'download')
+      // Ogni cornice (sempre due): la sua etichetta sta dentro di essa; la cornice non cambia larghezza.
       for (let i = 0; i < n; i++) {
         const cornice = blocco(page).nth(i)
         const [bl, bb] = await Promise.all([cornice.getByText(STALE_LABEL, { exact: true }).boundingBox(), cornice.boundingBox()])
@@ -280,13 +279,13 @@ test.describe('casi limite', () => {
 
 test.describe('forced-colors', () => {
   for (const stato of STATI) {
-    test(`${stato}: cornice ancora tratteggiata e visibile, etichetta visibile`, async ({ page, pvgis, consoleGuard, look }) => {
+    test(`${stato}: cornice ancora tratteggiata e visibile, etichetta visibile`, async ({ page, pvgis, consoleGuard }) => {
       consoleGuard.allow(/Failed to load resource/)
       await page.emulateMedia({ forcedColors: 'active' })
       await orologioFermo(page)
       await avvio(page, pvgis)
-      await vaiANonAggiornato(page, pvgis, stato, look)
-      for (let i = 0; i < numeroBlocchi(look); i++) {
+      await vaiANonAggiornato(page, pvgis, stato)
+      for (let i = 0; i < CORNICI; i++) {
         const st = await stileBlocco(page, i)
         expect(st.stile, `cornice ${i}`).toBe('dashed')
         expect(st.larghezza).toBeGreaterThanOrEqual(2)

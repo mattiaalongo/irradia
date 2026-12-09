@@ -476,8 +476,9 @@ test.describe('pulsante "Riprova" (issue #21)', () => {
 
     // Risposta tenuta in sospeso: si vede lo stato "in corso" e il doppio clic non raddoppia.
     const gate = pvgis.hold()
-    // Da tastiera: dall'ultimo campo dei parametri, Tab porta al pulsante; Invio lo attiva.
-    await slider(page, ETICHETTE.perdite).focus() // ultimo controllo dei parametri (campo, poi slider)
+    // Da tastiera: «Riprova» sta nei Risultati, nella scena (#94), prima dei comandi: dall'inizio pagina
+    // il primo Tab porta al pulsante; Invio lo attiva.
+    await page.locator('body').click({ position: { x: 1, y: 1 } })
     await page.keyboard.press('Tab')
     await expect(riprova(page)).toBeFocused()
     await page.keyboard.press('Enter')
@@ -583,8 +584,8 @@ test.describe('pulsante "Riprova" (issue #21)', () => {
     await conErrore(page, pvgis, (p) => p.gatewayError(502))
     for (const tema of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: tema })
-      await slider(page, ETICHETTE.perdite).focus()
-      await page.keyboard.press('Tab')
+      await page.locator('body').click({ position: { x: 1, y: 1 } })
+      await page.keyboard.press('Tab') // #94: «Riprova» è il primo punto di sosta della pagina
       await expect(riprova(page)).toBeFocused()
       const d = await riprova(page).evaluate((b) => {
         const s = getComputedStyle(b)

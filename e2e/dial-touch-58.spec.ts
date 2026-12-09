@@ -23,6 +23,9 @@ test.describe('tocco: regressioni e gesti con piu dita (#58)', () => {
     await avvio(page, pvgis)
     const s = azimut(page)
     await s.scrollIntoViewIfNeeded()
+    // #94: al centro della finestra, così il punto «fuori» 4 px sotto il comando non cade sotto la barra fissa
+    // né fuori dalla finestra (a 360×700 la barra da 64 px copre il fondo).
+    await controllo(s).evaluate((el) => el.scrollIntoView({ block: 'center' }))
     const b = (await controllo(s).boundingBox())!
     const pt = (ux: number, uy: number): P => ({ x: b.x + (ux / 200) * b.width, y: b.y + (uy / 200) * b.height })
     return { s, b, pt }
@@ -111,6 +114,9 @@ test.describe('tocco: regressioni e gesti con piu dita (#58)', () => {
     await avvio(page, pvgis)
     const s = tilt(page)
     await s.scrollIntoViewIfNeeded()
+    // #94: al centro della finestra, così il punto «fuori» 4 px sotto il comando non cade sotto la barra fissa
+    // né fuori dalla finestra (a 360×700 la barra da 64 px copre il fondo).
+    await controllo(s).evaluate((el) => el.scrollIntoView({ block: 'center' }))
     const b = (await controllo(s).boundingBox())!
     const t = await scatta(page)
     let y = b.y + b.height + 3

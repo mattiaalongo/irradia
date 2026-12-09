@@ -111,6 +111,7 @@ test.describe('avviso con i corpi reali di PVGIS', () => {
     await expect.poll(() => tiles.count).toBeGreaterThan(0)
     pvgis.failWithBody(400, PVGIS_ERROR_BODIES.sea)
     const prima = pvgis.count
+    await mappa(page).scrollIntoViewIfNeeded() // #94: a 1280×720 la mappa sta sotto la scena
     const box = (await mappa(page).boundingBox())!
     await page.mouse.click(box.x + box.width / 2 + 60, box.y + box.height / 2 - 40)
     await expect(campo(page, ETICHETTE.lon)).not.toHaveValue('12,4964')

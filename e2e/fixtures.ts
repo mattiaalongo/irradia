@@ -180,31 +180,11 @@ export class ConsoleGuard {
   }
 }
 
-/** Aspetto della pagina (issue #56): "a" predefinito, "b" «Giornata di sole». Stesso nome e valori di src/ui/look.ts. */
-export type LookOption = 'a' | 'b'
-
-export const test = base.extend<{ pvgis: PvgisMock; tiles: TileMock; consoleGuard: ConsoleGuard; look: LookOption }>({
-  // Opzione del PROGETTO (playwright.config.ts: `use: { look: 'b' }`), predefinita "a". Le prove che
-  // dipendono dall'aspetto la leggono per adattare le attese; le altre la ignorano.
-  look: ['a', { option: true }],
-
-  // Con look "b" scrive la scelta nella memoria del browser PRIMA che la pagina parta, come farebbe
-  // l'interruttore: l'app la legge all'avvio (`irradia.look`). Vale per l'origine della pagina, quindi
-  // anche con PW_PORT diverse. try/catch: su about:blank `localStorage` lancia. Si rilancia a ogni
-  // navigazione (anche dopo un ricaricamento), come una scelta già salvata.
-  page: async ({ page, look }, use) => {
-    if (look === 'b') {
-      await page.addInitScript(() => {
-        try {
-          localStorage.setItem('irradia.look', 'b')
-        } catch {
-          /* pagina senza memoria (about:blank): niente da fare */
-        }
-      })
-    }
-    await use(page)
-  },
-
+// Nota (#94): dal 09/12/2026 esiste un solo aspetto, quindi non c'è più l'opzione di progetto `look`.
+// Se la #96 (tema chiaro/scuro scelto dall'utente) vorrà un'opzione `theme`, il modello è lo stesso:
+// opzione del progetto (`option: true`) + `page.addInitScript` che scrive la scelta in memoria prima
+// del caricamento (try/catch: su about:blank `localStorage` lancia).
+export const test = base.extend<{ pvgis: PvgisMock; tiles: TileMock; consoleGuard: ConsoleGuard }>({
   pvgis: [
     async ({ page }, use) => {
       const mock = new PvgisMock()
