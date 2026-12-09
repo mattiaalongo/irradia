@@ -1,13 +1,12 @@
 /*
- * Comandi circolari (AngleDial). I colori vengono dalle variabili di index.css (:root), così un
- * secondo aspetto può sostituirle senza toccare questo file. Il disegno è un SVG aria-hidden;
+ * Comandi circolari (AngleDial). I colori vengono dalle variabili di index.css (:root). Il disegno è un SVG aria-hidden;
  * lo slider nativo trasparente sta sopra e riceve puntatore e tastiera.
  */
 .dial-box {
-  background: var(--face);
-  border: 1px solid var(--hair);
-  border-radius: 4px;
-  padding: 6px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
 }
 .dial-control {
   position: relative;
@@ -31,26 +30,28 @@
 }
 .dial-input:active { cursor: grabbing; }
 
-.dial-face { fill: var(--sheet); stroke: none; }
-.dial-ticks { fill: none; stroke: var(--ink); stroke-width: 1.2; }
-.dial-arc { fill: none; stroke: var(--line); stroke-width: 1.8; }
-.dial-axes { fill: none; stroke: var(--line); stroke-width: 1.2; }
+.dial-face { fill: none; stroke: none; }
+.dial-ticks { fill: none; stroke: var(--track); stroke-width: 2; }
+.dial-arc { fill: none; stroke: var(--track); stroke-width: 5; stroke-linecap: round; }
+.dial-axes { display: none; }
 .dial-num, .dial-letter {
   fill: var(--ink2);
-  font-family: var(--font-num);
-  font-weight: 600;
-  font-size: 14px;
+  font-family: var(--font);
+  font-weight: 700;
+  font-size: 15px;
   text-anchor: middle;
   dominant-baseline: central;
 }
-.angle-dial-azimuth .dial-num { font-size: 12.5px; }
-.dial-letter { fill: var(--ink); font-size: 19px; }
-.dial-sweep { fill: none; stroke: var(--signal); stroke-width: 3.5; stroke-linecap: round; }
-.dial-needle { stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
+/* Solo gli estremi (0° e 90°) e le lettere N E S O; i numeri intermedi finirebbero sotto il cursore.
+   Il valore esatto è nel campo accanto. */
+.angle-dial-tilt .dial-num:nth-of-type(2), .angle-dial-tilt .dial-num:nth-of-type(3),
+.angle-dial-azimuth .dial-num { display: none; }
+.dial-sweep { fill: none; stroke: var(--bar); stroke-width: 5; stroke-linecap: round; }
+.dial-needle { stroke: var(--edge); stroke-width: 2.5; stroke-linecap: round; }
 .dial-needle-thick { stroke-width: 5; stroke-linecap: butt; }
-.dial-hub { fill: var(--sheet); stroke: var(--ink); stroke-width: 2.2; }
-.dial-handle { fill: var(--signal); stroke: var(--sheet); stroke-width: 2.5; }
-.dial-handle-dot { fill: var(--on-signal); }
+.dial-hub { fill: var(--sheet); stroke: var(--edge); stroke-width: 2.2; }
+.dial-handle { fill: var(--signal); stroke: var(--thumb-edge); stroke-width: 3.5; }
+.dial-handle-dot { display: none; }
 .dial-ring, .dial-ring-halo { display: none; fill: none; }
 .dial-ring-halo { stroke: var(--sheet); stroke-width: 5; }
 .dial-ring { stroke: var(--focus-ring); stroke-width: 2.5; }
@@ -59,13 +60,11 @@
 .dial-input:focus-visible { outline: none; }
 
 @media (forced-colors: active) {
-  .dial-face { fill: Canvas; }
-  .dial-ticks, .dial-arc, .dial-axes, .dial-needle, .dial-hub { stroke: CanvasText; }
+  .dial-ticks, .dial-arc, .dial-needle, .dial-hub { stroke: CanvasText; }
   .dial-hub { fill: Canvas; }
   .dial-num, .dial-letter { fill: CanvasText; }
   .dial-sweep { stroke: Highlight; }
-  .dial-handle { fill: Highlight; stroke: Canvas; }
-  .dial-handle-dot { fill: HighlightText; }
+  .dial-handle { fill: Highlight; stroke: CanvasText; }
   .dial-ring { stroke: CanvasText; }
   .dial-ring-halo { stroke: Canvas; }
 }

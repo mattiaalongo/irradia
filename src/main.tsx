@@ -1,17 +1,11 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import './lookB.css'
 import App from './App.tsx'
 import ErrorBoundary, { ReloadFallback } from './ui/ErrorBoundary'
 import { APP_ERROR_TEXT } from './ui/errorBoundaryText'
-import { applyLook, browserStorage, readStoredLook } from './ui/look'
 
-// Aspetto della pagina (#56 parte 2): letto e applicato PRIMA del primo disegno, così la pagina
-// compare subito con l'aspetto giusto. L'attributo sta su <html> perché anche la barriera d'errore
-// qui sotto, fuori da <App>, prenda i colori dell'aspetto scelto.
-const look = readStoredLook(browserStorage())
-applyLook(document.documentElement, look)
+// #94: qui (prima del primo disegno) verrà la pulizia della vecchia voce
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -23,7 +17,7 @@ createRoot(document.getElementById('root')!).render(
         </main>
       }
     >
-      <App initialLook={look} />
+      <App />
     </ErrorBoundary>
   </StrictMode>,
 )

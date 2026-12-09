@@ -1,10 +1,10 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { PREVIEW_VARIANTS } from './panelPreviewVariants'
+import { PREVIEW_SCENE } from './panelPreviewScene'
 import { projectPanel, type PanelProjection } from './panelProjection'
 
 // Prove del tester sulla correzione #61: distanze limite della prospettiva e invarianza del valore predefinito (10 m).
-const B = PREVIEW_VARIANTS.b.scene
+const B = PREVIEW_SCENE.scene
 const tutti = (p: PanelProjection) =>
   [...p.panel, ...p.footprint, ...p.groundOutline, ...p.grid.flat(), ...p.posts.flat(), ...p.facing].every(
     (q) => Number.isFinite(q.x) && Number.isFinite(q.y),

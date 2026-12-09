@@ -8,13 +8,11 @@ import LocationMap from './ui/LocationMap'
 import MonthlyChart from './ui/MonthlyChart'
 import NumberField from './ui/NumberField'
 import NumberSlider from './ui/NumberSlider'
-import LookSwitch from './ui/LookSwitch'
 import PageLayout, { type PageParts } from './ui/PageLayout'
 import SiteFooter from './ui/SiteFooter'
 import StickyTotal, { type StickyTotalState } from './ui/StickyTotal'
 import { describeTmyError } from './ui/errorMessage'
 import { cardinalDirection, formatNumber } from './ui/format'
-import { applyLook, browserStorage, DEFAULT_LOOK, storeLook, type Look } from './ui/look'
 import { AREA_MAX_LAT, AREA_MAX_LON, AREA_MIN_LAT, AREA_MIN_LON } from './ui/mapArea'
 import { PVGIS_LINK_LABEL, PVGIS_URL, shadingNote, SOURCE_AFTER_LINK, SOURCE_BEFORE_LINK } from './ui/sourceNote'
 import { useTmy } from './ui/useTmy'
@@ -37,15 +35,7 @@ function runSimulation(
   }
 }
 
-export default function App({ initialLook = DEFAULT_LOOK }: { initialLook?: Look }) {
-  // Aspetto della pagina (#56 parte 2): letto e applicato a <html> in main.tsx prima del primo disegno.
-  const [look, setLook] = useState<Look>(initialLook)
-  const changeLook = (next: Look) => {
-    setLook(next)
-    applyLook(document.documentElement, next)
-    storeLook(browserStorage(), next)
-  }
-
+export default function App() {
   // Posizione: è l'UNICO ingresso del download dei dati PVGIS (vedi useTmy).
   const [latitude, setLatitude] = useState(41.9028) // Roma centro, come le fixture dei test
   const [longitude, setLongitude] = useState(12.4964)
@@ -199,15 +189,12 @@ export default function App({ initialLook = DEFAULT_LOOK }: { initialLook?: Look
   return (
     <>
     <main>
-      {/* L'intestazione (con l'interruttore) è nello stesso punto dell'albero in entrambi gli aspetti:
-          il radio scelto non viene rimontato e resta a fuoco dopo il cambio. */}
       <header>
         <h1>Irradia</h1>
         <p className="subtitle">Stima della produzione di un impianto fotovoltaico</p>
-        <LookSwitch look={look} onChange={changeLook} />
       </header>
 
-      <PageLayout look={look} parts={parts} />
+      <PageLayout parts={parts} />
 
       <StickyTotal state={sticky} />
     </main>
