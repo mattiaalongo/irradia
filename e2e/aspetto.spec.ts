@@ -346,10 +346,10 @@ test.describe('comandi circolari', () => {
 
 // ---------------------------------------------------------------------------------------------
 // Caratteri: nessuna richiesta fuori dall'origine. L'app scarica SOLO Figtree; le pagine documento
-// (/informativa, /licenze) solo Barlow 400/600 e Barlow Semi Condensed 600.
+// (/informativa, /licenze) dalla #97 lo stesso file di Figtree, e nient'altro.
 // ---------------------------------------------------------------------------------------------
 const FONT_ATTESI_APP = ['figtree-latin-wght-normal']
-const FONT_ATTESI_DOCUMENTI = ['barlow-latin-400-normal', 'barlow-latin-600-normal', 'barlow-semi-condensed-latin-600-normal']
+const FONT_ATTESI_DOCUMENTI = ['figtree-latin-wght-normal']
 const nomeFont = (u: string) => new URL(u).pathname.split('/').pop()!.replace(/\.[A-Za-z0-9_-]{8,}\.woff2$|-[A-Za-z0-9_-]{8}\.woff2$/, '').replace(/\.woff2$/, '')
 
 test.describe('caratteri', () => {
@@ -381,7 +381,7 @@ test.describe('caratteri', () => {
   })
 
   for (const percorso of ['/informativa', '/licenze']) {
-    test(`${percorso}: solo Barlow 400/600 e Barlow Semi Condensed 600 (nessun Figtree, nessuna richiesta esterna)`, async ({ page }) => {
+    test(`${percorso}: solo Figtree (stesso file dell'app), nessun Barlow, nessuna richiesta esterna`, async ({ page }) => {
       const richieste: string[] = []
       page.on('request', (r) => richieste.push(r.url()))
       await page.goto(percorso)
@@ -389,10 +389,24 @@ test.describe('caratteri', () => {
       const origine = new URL(page.url()).origin
       expect(richieste.filter((u) => !u.startsWith(origine) && !u.startsWith('data:'))).toEqual([])
       const font = [...new Set(richieste.filter((u) => u.split('?')[0].endsWith('.woff2')).map(nomeFont))].sort()
-      expect(font.filter((f) => /figtree/i.test(f)), 'nessun Figtree nelle pagine documento').toEqual([])
-      // Barlow Semi Condensed 600 e Barlow 400/600 sono i soli ammessi; ciascuno può non servire in una pagina.
-      for (const f of font) expect(FONT_ATTESI_DOCUMENTI, `font inatteso ${f}`).toContain(f)
-      expect(font.length).toBeGreaterThan(0)
+      expect(font.filter((f) => /barlow/i.test(f)), 'nessun Barlow nelle pagine documento').toEqual([])
+      // Esattamente un file di carattere: quello di Figtree.
+      expect(font).toEqual(FONT_ATTESI_DOCUMENTI)
+      // Un FontFace Figtree è davvero caricato (non basta la richiesta).
+      expect(
+        await page.evaluate(() => [...document.fonts].filter((f) => f.family.replace(/['"]/g, '') === 'Figtree' && f.status === 'loaded').length),
+      ).toBeGreaterThan(0)
+      // Ogni testo visibile ha Figtree come primo carattere della pila.
+      const usati = await page.evaluate(() => {
+        const set = new Set<string>()
+        for (const el of document.querySelectorAll('body *')) {
+          if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())) continue
+          if (getComputedStyle(el).fontFamily.includes('monospace')) continue // code e pre restano a spaziatura fissa
+          set.add(getComputedStyle(el).fontFamily.split(',')[0].trim().replace(/['"]/g, ''))
+        }
+        return [...set]
+      })
+      expect(usati).toEqual(['Figtree'])
     })
   }
 })

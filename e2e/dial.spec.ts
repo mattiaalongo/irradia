@@ -624,9 +624,12 @@ test.describe('aspetto e rete', () => {
     const esterne = richieste.filter((u) => !u.startsWith(origine) && !u.startsWith('data:') && !u.startsWith('blob:'))
     expect(esterne.filter((u) => !u.startsWith('https://tile.openstreetmap.org/'))).toEqual([])
     expect(richieste.some((u) => /fonts\.(googleapis|gstatic)\.com/.test(u))).toBe(false)
-    // I caratteri Barlow sono caricati dalla stessa origine.
+    // Il carattere (Figtree) è caricato dalla stessa origine. `document.fonts.check()` darebbe `true`
+    // anche per una famiglia mai dichiarata (verde falso): si controlla lo stato di un FontFace vero.
     expect(richieste.some((u) => u.startsWith(origine) && u.endsWith('.woff2'))).toBe(true)
-    expect(await page.evaluate(() => document.fonts.check('16px Barlow'))).toBe(true)
+    expect(
+      await page.evaluate(() => [...document.fonts].filter((f) => f.family.replace(/['"]/g, '') === 'Figtree' && f.status === 'loaded').length),
+    ).toBeGreaterThan(0)
   })
 
   for (const larghezza of [320, 360, 390, 412, 1280]) {
