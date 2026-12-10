@@ -1,60 +1,65 @@
 /*
- * Aspetto "Strumento di misura" (issue #56, proposta A, scelta dal PO il 14/11/2026).
- * TUTTI i colori e i caratteri sono variabili su :root (più sotto, tema chiaro e scuro): un secondo
- * aspetto potrà sostituire solo queste variabili. I file accanto ai componenti (dial.css,
- * panelPreview.css, map.css) usano solo queste variabili.
+ * Aspetto unico dell'app: «Giornata di sole» (issue #56 parte 2, prototipo approvato dal PO il
+ * 14/11/2026; unico aspetto dal #94, 09/12/2026).
+ * TUTTI i colori e i caratteri sono variabili su :root (tema chiaro e, in UN SOLO blocco
+ * per la preferenza di sistema, tema scuro): i file accanto ai componenti (dial.css, panelPreview.css,
+ * map.css) usano solo queste variabili. Fuori da questi blocchi nessun colore letterale, salvo i
+ * colori fissi della mappa (tessere sempre chiare, `.map-loading`, in map.css e qui sotto).
  *
- * Idea: la pagina è uno strumento di rilievo. L'unico colore caldo ("segnale") compare solo su ciò
- * che si tocca (cursori, indici dei comandi, marcatore della mappa). Il totale è la targa scura di
- * uno strumento. Niente ombre né gradienti, angoli piccoli (6 px).
- * Contrasti misurati (WCAG 2.x): vedi il rapporto della PR; testi ≥ 4,5:1, grafica ≥ 3:1.
+ * Idea: la pagina si apre con una scena (cielo con sfumatura, pannello grande, totale, comandi
+ * circolari); sotto una pagina calma a due colonne. Giallo-sole solo per ciò che si tocca.
+ * Contrasti (WCAG 2.x) misurati sui colori calcolati dal browser, anche sui due estremi della
+ * sfumatura: vedi e2e/aspetto-b.spec.ts. Margine stretto sul cielo scuro: se un colore cambia,
+ * ritoccare l'elemento, non il cielo.
  */
 
-/* Caratteri: Barlow e Barlow Semi Condensed (licenza OFL-1.1), sottoinsieme latin, file locali. */
-@font-face { font-family: 'Barlow'; font-weight: 400; font-style: normal; font-display: swap; src: url('./assets/fonts/barlow-latin-400-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Barlow'; font-weight: 500; font-style: normal; font-display: swap; src: url('./assets/fonts/barlow-latin-500-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Barlow'; font-weight: 600; font-style: normal; font-display: swap; src: url('./assets/fonts/barlow-latin-600-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Barlow Semi Condensed'; font-weight: 600; font-style: normal; font-display: swap; src: url('./assets/fonts/barlow-semi-condensed-latin-600-normal.woff2') format('woff2'); }
+/* Caratteri: Figtree variabile (licenza OFL-1.1), sottoinsieme latin, file locale. */
+@font-face { font-family: 'Figtree'; font-weight: 300 900; font-style: normal; font-display: swap; src: url('./assets/fonts/figtree-latin-wght-normal.woff2') format('woff2'); }
 
 :root {
   color-scheme: light dark;
-  --font: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-num: 'Barlow Semi Condensed', 'Barlow', system-ui, sans-serif;
+  --font: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-num: var(--font);
 
-  --paper: #eceff3;   /* fondo della pagina */
-  --sheet: #f7f8fa;   /* schede */
-  --face: #edf0f4;    /* quadranti, campi */
-  --ink: #101c33;     /* testo e strumenti */
-  --ink2: #46536a;    /* testo secondario */
-  --line: #7a8699;    /* incisione: bordi dei campi, archi, tacche (≥ 3:1) */
-  --hair: #cdd4de;    /* filetti decorativi */
-  --signal: #cf3d0c;  /* segnale: solo ciò che si tocca */
-  --on-signal: #ffffff;
-  --error: #b42318;
-  --bar: #24407a;     /* barre del grafico */
-  --link: #1d3764;
+  --sky-top: #b7d8f4; --sky-bot: #e7f3fc;
+  --paper: #f5f9fd;           /* fondo della pagina */
+  --sheet: #ffffff;           /* fondo di etichette, mozzi, controlli */
+  --face: #ffffff;            /* campi */
+  --ink: #0e2a4a;             /* testo e strumenti */
+  --ink2: #40566f;            /* testo secondario */
+  --line: #5a7391;            /* bordo dei campi */
+  --hair: #c3d4e6;            /* filetti decorativi */
+  --track: #52698a;           /* parte vuota di archi e slider */
+  --signal: #ffc83d;          /* giallo-sole: solo ciò che si tocca */
+  --thumb-edge: #0e2a4a;
+  --error: #b3261e;
+  --bar: #2a62b8;             /* barre, parte piena di archi e slider */
+  --link: #1c4a8a;
   /* Disegno del pannello */
-  --section: #1d3764; --cell: #1d3764; --cell-line: #7f9bd0; --edge: #0b1530; --ground: #e4e9f0;
-  /* Targa del totale (display dello strumento) */
-  --plate: #101c33; --plate-ink: #eaf0fa; --plate-mute: #aebbd0; --plate-error: #ffa99c;
+  --cell: #173f78; --cell-line: #6f98d2; --edge: #0e2a4a;
+  --ground: #d6e5c9; --ground-edge: #5f7a4f;
+  /* Targa (barra fissa del telefono, descrizione al passaggio sul grafico) */
+  --plate: #0e2a4a; --plate-ink: #ffffff; --plate-mute: #c3d4ea; --plate-error: #ffb4a8;
   --tooltip-bg: var(--plate); --tooltip-ink: var(--plate-ink);
-  /* Anello di focus: = --ink (≥ 14:1 su tutti i fondi; WCAG 1.4.11 chiede ≥ 3:1) */
-  --focus-ring: var(--ink);
-  --pin-edge: #101c33;
+  --scene-error: #9c1c14;     /* errore sul cielo (--error sul cielo scenderebbe a 4,4:1) */
+  /* Anello di focus: ≥ 8,8:1 su tutti i fondi; WCAG 1.4.11 chiede ≥ 3:1 */
+  --focus-ring: #0e2a4a;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #0d1522; --sheet: #141f31; --face: #101a2a;
-    --ink: #e6ecf5; --ink2: #a3b0c4;
-    --line: #6f7f98; --hair: #26354d;
-    --signal: #ff8c42; --on-signal: #0d1522;
-    --error: #ff8f84;
-    --bar: #86a9ec;
-    --link: #9fb8ee;
-    --section: #9fb8ee; --cell: #2c4c88; --cell-line: #8fabe3; --edge: #cfdcf5; --ground: #182640;
-    --plate: #070d17; --plate-error: #ffa99c;
-    --pin-edge: #101c33;
+    --sky-top: #0a1738; --sky-bot: #27488a;
+    --paper: #0b1530; --sheet: #142447; --face: #142447;
+    --ink: #eaf1fb; --ink2: #a9bcd8;
+    --line: #7a93b8; --hair: #2b4072; --track: #8aa2c6;
+    --signal: #ffd25a; --thumb-edge: #0b1530;
+    --error: #ff9a90;
+    --bar: #7db4f2; --link: #a9c9f2;
+    --cell: #3b73c4; --cell-line: #a9c9f2; --edge: #eaf1fb;
+    --ground: #1c3a46; --ground-edge: #9ec6a6;
+    --plate: #1b3470; --plate-ink: #eaf1fb; --plate-mute: #bdd0ee; --plate-error: #ffb4a8;
+    --scene-error: #ffb4a8;
+    --focus-ring: #ffffff;
   }
 }
 
@@ -66,67 +71,86 @@ body {
   background: var(--paper);
   color: var(--ink);
   font: 400 16px/1.5 var(--font);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 h1, h2, h3, p, ul { margin: 0; }
 :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 
+/* Pagina: griglia a tre colonne, il cielo è un elemento che copre intestazione e scena. */
 main {
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 28px 16px 0;
+  display: grid;
+  grid-template-columns: minmax(16px, 1fr) minmax(0, 1116px) minmax(16px, 1fr);
 }
-@media (min-width: 820px) { main { padding-inline: 32px; } }
+@media (min-width: 820px) { main { grid-template-columns: minmax(32px, 1fr) minmax(0, 1116px) minmax(32px, 1fr); } }
+main > * { grid-column: 2; min-width: 0; }
+/* Il cielo: sfumatura sulle righe 1-2 (intestazione + scena), bordo inferiore morbido. */
+main::before {
+  content: '';
+  grid-column: 1 / -1;
+  grid-row: 1 / 3;
+  background: linear-gradient(180deg, var(--sky-top), var(--sky-bot));
+  border-radius: 0 0 40px 40px;
+}
+@media (max-width: 819.98px) { main::before { border-radius: 0 0 28px 28px; } }
 
-header { padding-bottom: 16px; border-bottom: 1px solid var(--ink); }
-h1 { font: 600 clamp(40px, 7vw, 56px)/1 var(--font-num); letter-spacing: 0.01em; }
-.subtitle { margin-top: 6px; color: var(--ink2); font-size: 18px; max-width: 44ch; }
+/* Intestazione */
+header { grid-row: 1; padding: 20px 0 0; }
+@media (min-width: 820px) { header { padding-top: 22px; } }
+h1 { font: 800 clamp(28px, 5vw, 34px)/1.1 var(--font); letter-spacing: -0.01em; }
+.subtitle { margin-top: 2px; color: var(--ink2); font-size: 15px; max-width: 44ch; }
 
-/* Due colonne su schermo largo (parametri | risultati), una sola su telefono.
+/* Scena: anteprima + totale | comandi circolari. Una colonna sul telefono. */
+.scene {
+  display: grid;
+  gap: 24px;
+  grid-row: 2;
+  margin-top: 6px;
+  padding-bottom: 28px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.scene-main { min-width: 0; }
+.scene .results { margin-top: 16px; }
+@media (min-width: 820px) {
+  .scene { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 32px 40px; margin-top: 0; padding-bottom: 40px; align-items: center; }
+}
+
+/* Corpo: due colonne senza schede (una sola su telefono).
    minmax(0, 1fr): senza il minimo 0 un contenuto largo allargherebbe la colonna oltre lo schermo (#54). */
 .layout {
   display: grid;
-  gap: 28px;
-  margin-top: 24px;
+  gap: 36px;
+  margin-top: 36px;
   grid-template-columns: minmax(0, 1fr);
 }
 @media (min-width: 820px) {
-  .layout { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .layout { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; margin-top: 48px; align-items: start; }
 }
+.results-more { min-width: 0; }
 
-/* Schede */
-.sheet, fieldset {
-  background: var(--sheet);
-  border: 1px solid var(--hair);
-  border-radius: 6px;
-  padding: 18px;
-  margin: 0;
-  min-width: 0;
-}
-@media (min-width: 820px) { .sheet, fieldset { padding: 22px; } }
-fieldset + fieldset { margin-top: 20px; }
-/* La legenda diventa il titolo della scheda (float: evita la tacca sul bordo del fieldset). */
-legend, .sheet > h2 {
-  font: 600 22px/1.2 var(--font-num);
-  letter-spacing: 0.01em;
-  padding: 0;
-}
-legend { float: left; width: 100%; margin-bottom: 14px; }
+/* Gruppi: niente scheda, le sezioni sono separate dallo spazio. */
+fieldset { background: none; border: 0; padding: 0; margin: 0; min-width: 0; }
+/* La legenda diventa il titolo del gruppo (float: evita la tacca sul bordo del fieldset). */
+legend { float: left; width: 100%; margin-bottom: 14px; padding: 0; font: 700 20px/1.2 var(--font); letter-spacing: 0; }
 legend + * { clear: both; }
+.layout legend { font-size: 18px; margin-bottom: 12px; }
+.scene-dials legend { margin-bottom: 6px; }
 h2 { font: 600 20px/1.2 var(--font-num); }
-.sheet > h2 { margin-bottom: 8px; }
+.params-title { font: 700 22px/1.2 var(--font); letter-spacing: 0; margin-bottom: 16px; }
+.sheet > h2 { font: 700 22px/1.2 var(--font); letter-spacing: 0.01em; margin-bottom: 10px; }
+.sliders { margin-top: 20px; }
 
 /* Campi */
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 359.98px) { .row2 { grid-template-columns: 1fr; } }
-.fld label { display: block; font-weight: 500; font-size: 15.5px; margin-bottom: 4px; }
+.fld label { display: block; font-weight: 600; font-size: 15.5px; margin-bottom: 4px; }
 .num {
   display: flex;
   align-items: center;
   background: var(--face);
-  border: 1.5px solid var(--line);
-  border-radius: 6px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
   padding-right: 10px;
 }
 .num:focus-within { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
@@ -139,117 +163,126 @@ h2 { font: 600 20px/1.2 var(--font-num); }
   border: 0;
   background: transparent;
   color: var(--ink);
-  font: 500 18px var(--font);
-  font-variant-numeric: tabular-nums;
+  font: 600 17px var(--font);
   text-align: right;
-  border-radius: 6px;
+  border-radius: 10px;
 }
 .num input:focus { outline: none; }
 .num:has(input[aria-invalid='true']) { border-color: var(--error); }
+.scene .num { border-color: var(--ink2); }
 .num .u { color: var(--ink2); font-size: 16px; min-width: 1.6em; }
-.help { color: var(--ink2); font-size: 14.5px; line-height: 1.35; margin-top: 5px; }
+.help { color: var(--ink2); font-size: 14px; line-height: 1.35; margin-top: 5px; }
 .param-error { color: var(--error); }
 
 /* Parametri con slider: etichetta a sinistra, campo a destra, slider sotto. */
-.sl { margin-top: 18px; }
+.sl { margin-top: 22px; }
 .fld-inline { display: grid; grid-template-columns: minmax(0, 1fr) 132px; column-gap: 12px; align-items: center; }
 .fld-inline > label { margin: 0; grid-column: 1; grid-row: 1; }
 .fld-inline > .num { grid-column: 2; grid-row: 1; }
 .fld-inline > .rng, .fld-inline > .help { grid-column: 1 / -1; }
 
 .rng { position: relative; margin-top: 6px; }
-.rng .ticks {
-  position: absolute; left: 13px; right: 13px; top: 50%; margin-top: 6px; height: 7px;
-  display: flex; justify-content: space-between; pointer-events: none;
-}
-.rng .ticks i { width: 1px; height: 100%; background: var(--line); }
+.rng .ticks { display: none; }
 .rng input[type='range'] {
   position: relative; display: block; width: 100%; height: 44px; margin: 0;
   background: transparent; -webkit-appearance: none; appearance: none;
   /* Il dito che scorre in verticale fa scorrere la pagina; in orizzontale muove lo slider. */
   touch-action: pan-y;
 }
-.rng input[type='range']::-webkit-slider-runnable-track { height: 3px; background: var(--ink); border-radius: 2px; }
-.rng input[type='range']::-moz-range-track { height: 3px; background: var(--ink); border-radius: 2px; }
+.rng input[type='range']::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--bar) var(--pct, 0%), var(--track) var(--pct, 0%)); }
+.rng input[type='range']::-moz-range-track { height: 6px; border-radius: 3px; background: var(--track); }
+.rng input[type='range']::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--bar); }
 .rng input[type='range']::-webkit-slider-thumb {
-  -webkit-appearance: none; width: 26px; height: 26px; margin-top: -11.5px; border-radius: 50%;
-  background: var(--signal); border: 3px solid var(--sheet); box-shadow: 0 0 0 1.5px var(--signal);
+  -webkit-appearance: none; width: 30px; height: 30px; margin-top: -12px; border-radius: 50%;
+  background: var(--signal); border: 3.5px solid var(--thumb-edge); box-shadow: none;
 }
 .rng input[type='range']::-moz-range-thumb {
-  width: 20px; height: 20px; border-radius: 50%;
-  background: var(--signal); border: 3px solid var(--sheet); box-shadow: 0 0 0 1.5px var(--signal);
+  width: 23px; height: 23px; border-radius: 50%;
+  background: var(--signal); border: 3.5px solid var(--thumb-edge); box-shadow: none;
 }
 .rng input[type='range']:focus { outline: none; }
-.rng input[type='range']:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1.5px var(--signal), 0 0 0 5px var(--sheet), 0 0 0 8px var(--focus-ring); }
-.rng input[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 1.5px var(--signal), 0 0 0 5px var(--sheet), 0 0 0 8px var(--focus-ring); }
+.rng input[type='range']:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--focus-ring); }
+.rng input[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--focus-ring); }
+@media (forced-colors: active) {
+  .rng input[type='range']::-webkit-slider-thumb { background: Highlight; border-color: CanvasText; }
+  .rng input[type='range']::-moz-range-thumb { background: Highlight; border-color: CanvasText; }
+}
 
-/* Pannelli: anteprima, poi i due comandi circolari affiancati (si impilano se non ci stanno). */
-.dials { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 14px 12px; margin-top: 14px; }
+/* Comandi circolari (stile in ui/dial.css): affiancati, si impilano se non ci stanno. */
+.dials { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 8px 14px; margin-top: 0; }
 .angle-dial { min-width: 0; }
 .angle-dial .fld { margin-top: 10px; }
-/* Due comandi affiancati con etichette di lunghezza diversa: i campi restano allineati (l'etichetta lunga può andare a capo). */
-@media (min-width: 370px) and (max-width: 1099px) { .angle-dial .fld > label { min-height: 2.6em; } }
+/* Etichette lunghe: due righe riservate, così i due campi restano allineati. */
+@media (min-width: 370px) { .angle-dial .fld > label { min-height: 3em; } }
 
 .status { margin: 0 0 30px; color: var(--ink2); }
 /* Messaggio lungo senza spazi (es. dettaglio tecnico di un errore): va a capo invece di allargare la pagina. */
 .status, .error { overflow-wrap: anywhere; }
 .error { color: var(--error); }
+.scene .error { color: var(--scene-error); font-weight: 600; }
 
 /* Risultati della posizione precedente (attesa, download, errore; issue #42).
    NIENTE opacità (portava testi e barre sotto WCAG 1.4.3 / 1.4.11). Lo stato è dato da forma e
-   parole, non dal solo colore (WCAG 1.4.1): cornice tratteggiata 2 px in --ink2, etichetta in --ink
-   sul bordo superiore come la legenda di un fieldset, totale annuo in colore secondario della
-   targa (--plate-mute). Tutto il resto (testi, barre, anello di focus) resta al contrasto normale.
-   La cornice sta appena fuori dalla colonna (margini negativi) e il suo spazio è sempre riservato
-   (bordo trasparente quando i dati sono aggiornati): la targa resta allineata alle schede e nulla
-   si sposta tra i due stati. Nessuna transizione (una dissolvenza passerebbe per contrasti bassi). */
+   parole, non dal solo colore (WCAG 1.4.1): cornice tratteggiata 2 px in --ink2 (≥ 4,5:1 sul cielo),
+   etichetta-pillola con fondo pieno --sheet e bordo sul bordo superiore (non lascia «macchie» sulla
+   sfumatura), totale annuo in colore secondario. Tutto il resto (testi, barre, anello di focus)
+   resta al contrasto normale.
+   Due cornici: una attorno al totale (scena) e una attorno al grafico (sotto), ciascuna con la sua
+   etichetta. La cornice sta appena fuori dalla colonna (margini negativi) e il suo spazio è sempre
+   riservato (bordo trasparente quando i dati sono aggiornati): nulla si sposta tra i due stati.
+   Nessuna transizione (una dissolvenza passerebbe per contrasti bassi). */
 .stale-results {
   position: relative;
   margin: -14px -12px 0;
   padding: 14px 10px 10px;
   border: 2px dashed transparent;
-  border-radius: 8px;
+  border-radius: 22px;
 }
 .stale-results.is-stale { border-color: var(--ink2); }
 .stale-label {
   position: absolute;
   top: 0;
-  left: 10px;
+  left: 16px;
   max-width: calc(100% - 20px);
   transform: translateY(-50%);
-  padding: 0 6px;
-  background: var(--paper);
+  padding: 0 10px;
+  background: var(--sheet);
   color: var(--ink);
+  border: 1px solid var(--ink2);
+  border-radius: 999px;
   font-size: 14px;
+  font-weight: 600;
   line-height: 1.3;
 }
-.stale-results.is-stale .hero { color: var(--plate-mute); }
+.stale-results.is-stale .hero,
+.stale-results.is-stale .hero-unit { color: var(--ink2); }
 /* forced-colors: il browser impone i colori ma non cambia lo stile del bordo: resta tratteggiato. */
 @media (forced-colors: active) {
   .stale-results.is-stale { border-color: CanvasText; }
-  .stale-label { background: Canvas; color: CanvasText; }
+  .stale-label { background: Canvas; color: CanvasText; border-color: CanvasText; }
 }
 
-/* Targa del totale */
-.readout { background: var(--plate); color: var(--plate-ink); border-radius: 6px; padding: 18px 20px 16px; border: 1px solid var(--hair); }
-.hero-label { font-size: 15.5px; color: var(--plate-mute); }
-.hero { font: 600 clamp(60px, 9vw, 84px)/1.05 var(--font-num); letter-spacing: 0.005em; margin-top: 2px; }
-.hero-unit { font-size: 0.4em; color: var(--plate-mute); margin-left: 0.1em; letter-spacing: 0; }
-.hero-detail { font-size: 16.5px; color: var(--plate-ink); margin-top: 2px; }
-.hero-note { margin-top: 12px; max-width: 62ch; font-size: 14.5px; line-height: 1.45; color: var(--ink2); }
+/* Totale: direttamente sul cielo, senza targa. */
+.readout { color: var(--ink); }
+.hero-label { font-size: 16px; font-weight: 600; color: var(--ink); }
+.hero { font: 800 clamp(46px, 13vw, 76px)/1.02 var(--font); letter-spacing: -0.025em; margin-top: 2px; color: var(--ink); }
+.hero-unit { font-size: 0.38em; font-weight: 700; color: var(--ink); margin-left: 0.15em; letter-spacing: 0; }
+.hero-detail { font-size: 16px; color: var(--ink); margin-top: 4px; }
+.hero-note { margin-top: 10px; max-width: 46ch; font-size: 14px; line-height: 1.45; color: var(--ink2); }
+@media (max-width: 480px) { .hero-note { font-size: 13.5px; } }
 .chartsheet { margin-top: 20px; }
 
 .source a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
 .source { margin-top: 14px; max-width: 62ch; font-size: 14.5px; line-height: 1.45; color: var(--ink2); }
 
-/* Grafico mensile */
+/* Grafico mensile: barre blu-pannello, ≥ 3:1 sul fondo in chiaro e scuro. */
 .chart { margin: 0; }
 .chart-plot { position: relative; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .chart-grid { stroke: var(--hair); stroke-width: 1; }
 .chart-grid-zero { stroke: var(--ink); stroke-width: 1.2; }
 .chart-tick { fill: var(--ink2); font-family: var(--font); font-size: 15px; font-variant-numeric: tabular-nums; }
-.chart-value { fill: var(--ink); font-family: var(--font); font-size: 15px; font-weight: 600; }
+.chart-value { fill: var(--ink); font-family: var(--font); font-size: 15px; font-weight: 700; }
 .chart-hit { fill: transparent; }
 .chart-bar-fill { fill: var(--bar); transition: opacity 0.15s; pointer-events: none; }
 .chart-value { pointer-events: none; }
@@ -269,10 +302,11 @@ h2 { font: 600 20px/1.2 var(--font-num); }
   position: absolute;
   transform: translate(-50%, calc(-100% - 8px));
   padding: 4px 8px;
-  border-radius: 4px;
+  border-radius: 8px;
   background: var(--tooltip-bg);
   color: var(--tooltip-ink);
   font-size: 13px;
+  font-weight: 700;
   white-space: nowrap;
   pointer-events: none;
 }
@@ -280,13 +314,13 @@ h2 { font: 600 20px/1.2 var(--font-num); }
 /* Sommari richiudibili (tabella dei valori, "Come è calcolata la stima"): chevron, area di tocco 44 px. */
 details { margin-top: 12px; }
 summary {
-  cursor: pointer; font-weight: 500; padding: 10px 0; min-height: 44px;
+  cursor: pointer; font-weight: 600; padding: 10px 0; min-height: 44px;
   display: flex; align-items: center; list-style: none;
 }
 summary::-webkit-details-marker { display: none; }
 summary::before {
   content: ''; width: 8px; height: 8px; flex: none; margin: 0 12px 0 4px;
-  border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: rotate(-45deg);
+  border-right: 2.5px solid var(--ink); border-bottom: 2.5px solid var(--ink); transform: rotate(-45deg);
 }
 details[open] > summary::before { transform: rotate(45deg); }
 summary:focus-visible { outline-offset: -3px; }
@@ -294,7 +328,7 @@ summary:focus-visible { outline-offset: -3px; }
 
 .chart-table table { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 15px; }
 .chart-table th, .chart-table td { padding: 5px 8px; border-bottom: 1px solid var(--hair); }
-.chart-table th { text-align: left; font-weight: 500; }
+.chart-table th { text-align: left; font-weight: 600; }
 .chart-table td, .chart-table th:last-child { text-align: right; }
 
 .method-body { max-width: 68ch; font-size: 15px; line-height: 1.5; }
@@ -326,11 +360,11 @@ summary:focus-visible { outline-offset: -3px; }
     padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
     background: var(--plate);
     color: var(--plate-ink);
-    border-top: 2px solid var(--line);
+    border-radius: 22px 22px 0 0;
   }
-  .sticky-label { font-size: 14.5px; color: var(--plate-mute); line-height: 1.25; max-width: 11em; }
-  .sticky-value { font: 600 34px/1 var(--font-num); white-space: nowrap; }
-  .sticky-unit { font-size: 0.5em; font-weight: 600; color: var(--plate-mute); margin-left: 0.1em; }
+  .sticky-label { font-size: 14.5px; font-weight: 600; color: var(--plate-mute); line-height: 1.25; max-width: 11em; }
+  .sticky-value { font: 800 28px/1 var(--font); letter-spacing: -0.01em; white-space: nowrap; }
+  .sticky-unit { font-size: 0.5em; font-weight: 700; color: var(--plate-mute); margin-left: 0.1em; }
   .sticky-msg { font: 400 14.5px/1.25 var(--font); color: var(--plate-mute); white-space: normal; }
   .sticky-msg.error { color: var(--plate-error); }
   /* Testi brevi d'errore (#11): sempre su una riga; se manca spazio va a capo l'etichetta generica. */
@@ -342,7 +376,7 @@ summary:focus-visible { outline-offset: -3px; }
 /* Piè di pagina (privacy, avvertenza, collegamenti): fuori da <main>, stessa larghezza e stessi margini. */
 .site-footer { max-width: 1180px; margin: 0 auto; padding: 0 16px 32px; }
 @media (min-width: 820px) { .site-footer { padding-inline: 32px; } }
-.site-footer-inner { margin-top: 8px; padding-top: 20px; border-top: 1px solid var(--hair); }
+.site-footer-inner { margin-top: 0; padding-top: 20px; border-top: 1px solid var(--hair); }
 .site-footer p { max-width: 78ch; font-size: 14.5px; line-height: 1.5; color: var(--ink2); }
 .site-footer p + p { margin-top: 10px; }
 .site-footer strong { color: var(--ink); }
@@ -353,12 +387,12 @@ summary:focus-visible { outline-offset: -3px; }
 
 /* Mappa della posizione */
 .map-toggle, .reload-button {
-  font: 500 16px var(--font);
+  font: 700 16px var(--font);
   min-height: 48px;
   padding: 8px 16px;
-  border: 1.5px solid var(--line);
-  border-radius: 6px;
-  background: var(--face);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: transparent;
   color: var(--ink);
   cursor: pointer;
 }
@@ -379,15 +413,16 @@ summary:focus-visible { outline-offset: -3px; }
 .map-error p, .app-error p { margin: 0; max-width: 60ch; color: var(--ink); }
 .app-error { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding: 48px 0; }
 .retry-button { margin-bottom: 30px; }
-.reload-button[aria-disabled='true'] { color: var(--ink2); cursor: progress; }
+.reload-button[aria-disabled='true'] { color: var(--ink2); border-color: var(--ink2); cursor: progress; }
 .results:focus { outline: none; }
 
 .map-picker { margin-bottom: 14px; }
 .map {
   height: 280px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
+  border: 1px solid var(--hair);
+  border-radius: 22px;
   background: var(--face);
+  overflow: hidden;
   /* Contesto di impilamento proprio: i livelli di Leaflet (z-index fino a 1000) restano sotto la barra fissa. */
   isolation: isolate;
 }
@@ -403,76 +438,3 @@ summary:focus-visible { outline-offset: -3px; }
 }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
-
-/* Interruttore dell'aspetto della pagina (#56 parte 2), nell'intestazione, in entrambi gli aspetti.
-   Controllo segmentato: due pulsanti affiancati, quello scelto è PIENO (colore --ink) e porta una
-   spunta, quindi lo stato non dipende dal solo colore (WCAG 1.4.1). I radio restano NATIVI (tastiera a
-   frecce, lettori di schermo) ma sono trasparenti e coprono tutta l'etichetta: il tocco è l'intero
-   pulsante (≥ 44 px, 48 px su telefono). L'anello di focus è sull'etichetta (:has + :focus-visible).
-   Sul cielo dell'aspetto B il fondo del controllo è --sheet e il bordo --ink (≥ 9:1 sul cielo).
-   --switch-radius: 6 px in A, pillola in B (lookB.css). */
-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; align-items: start; }
-header > h1, header > .subtitle { grid-column: 1; }
-.look-switch { grid-column: 2; grid-row: 1 / span 2; background: none; border: 0; border-radius: 0; padding: 0; margin: 0; min-width: 0; }
-.look-switch legend { float: none; width: auto; margin: 0 0 4px; padding: 0; font: 500 14px/1.3 var(--font); color: var(--ink2); }
-.look-options {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  background: var(--sheet);
-  border: 1.5px solid var(--ink);
-  border-radius: var(--switch-radius, 6px);
-}
-.look-option {
-  position: relative;
-  display: inline-flex;
-  flex: 1 1 0;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: calc(var(--switch-radius, 6px) - 2px);
-  font: 600 15px/1.2 var(--font);
-  color: var(--ink);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.look-option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.look-option:has(input:checked) { background: var(--ink); color: var(--paper); }
-.look-option:has(input:checked)::before {
-  content: ''; width: 5px; height: 9px; flex: none;
-  border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px, -1px);
-}
-.look-option:has(input:focus-visible) { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-.look-option input:focus-visible { outline: none; }
-@media (forced-colors: active) {
-  .look-options { border-color: CanvasText; background: Canvas; }
-  .look-option { color: CanvasText; }
-  .look-option:has(input:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
-}
-/* Telefono: sotto il sottotitolo, a tutta larghezza, metà alte 48 px. */
-@media (max-width: 819.98px) {
-  header { grid-template-columns: minmax(0, 1fr); }
-  .look-switch { grid-column: 1; grid-row: auto; margin-top: 14px; }
-  .look-option { min-height: 48px; padding: 0 8px; }
-}
-
-/* Aspetto B «Giornata di sole» (#56 parte 2): SOLO la struttura (griglie, colonne, telefono a colonna
-   unica, nessuno scorrimento orizzontale fino a 320 px). Palette, carattere, cielo: designer.
-   Tutte le regole di B hanno il prefisso [data-look='b'] (attributo su <html>, vedi ui/look.ts). */
-[data-look='b'] .scene {
-  display: grid;
-  gap: 24px;
-  margin-top: 24px;
-  grid-template-columns: minmax(0, 1fr);
-}
-[data-look='b'] .scene-main { min-width: 0; }
-[data-look='b'] .scene .results { margin-top: 16px; }
-[data-look='b'] .params-title { margin-bottom: 16px; }
-[data-look='b'] .sliders { margin-top: 20px; }
-[data-look='b'] .scene-dials .dials { margin-top: 0; }
-@media (min-width: 820px) {
-  [data-look='b'] .scene { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 32px; align-items: start; }
-  [data-look='b'] .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-}

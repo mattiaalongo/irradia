@@ -3,9 +3,10 @@
  * `leaflet/dist/leaflet.css` (stesso file CSS, stesso ordine) e con i selettori sotto
  * `.map-picker .map`, che hanno specificità maggiore di quelli di Leaflet: il risultato non
  * dipende dall'ordine in cui il browser carica i fogli di stile (il CSS della mappa è in un file
- * differito, caricato dopo index.css). Le variabili di colore (--bg, --fg, ...) vengono da index.css.
+ * differito, caricato dopo index.css). Le variabili di colore vengono da index.css.
  */
 
+.map-picker .map { border-radius: 22px; }
 .map-picker .map.leaflet-container { background: #e5e3df; }
 
 /* Marcatore: colore di segnale e bordo bianco fissi (le tessere sono sempre chiare, anche nel tema scuro). */
@@ -19,9 +20,10 @@
   background: var(--sheet);
   color: var(--ink);
   font-size: 12px;
+  border-top-left-radius: 10px;
 }
 .map-picker .map .leaflet-control-attribution a { color: var(--link); }
-.map-picker .map .leaflet-bar { border: 1px solid var(--line); box-shadow: none; border-radius: 4px; }
+.map-picker .map .leaflet-bar { border: 2px solid var(--line); box-shadow: none; border-radius: 12px; }
 .map-picker .map .leaflet-bar a,
 .map-picker .map .leaflet-bar a:hover,
 .map-picker .map .leaflet-bar a:focus {
@@ -29,5 +31,7 @@
   color: var(--ink);
   border-bottom-color: var(--line);
 }
+/* Pulsanti di zoom più grandi (bersaglio di tocco). */
+.map-picker .map .leaflet-bar a { width: 40px; height: 40px; line-height: 40px; font-size: 22px; }
 .map-picker .map .leaflet-bar a.leaflet-disabled { background-color: var(--sheet); color: var(--ink2); }
 .map-picker .map .leaflet-bar a:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }

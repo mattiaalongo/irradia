@@ -4,6 +4,11 @@ import { DEBOUNCE_MS, ETICHETTE, avvio, campo, orologioFermo, sincronizza } from
 
 // Prove del tester sulla mappa (issue #24, criteri 1-9). Complementano `mappa.spec.ts`.
 
+// #94: la mappa sta sotto la scena (a 1280×720 è fuori dalla finestra e i campi di latitudine e longitudine
+// stanno ancora più in basso): una finestra alta evita che le prove scorrano la pagina fra una misura e
+// l'altra, perché confrontano posizioni nella finestra. Le prove da telefono impostano la propria.
+test.use({ viewport: { width: 1280, height: 1500 } })
+
 const mappa = (page: Page) => page.getByRole('group', { name: /^Mappa: clicca o tocca/ })
 const marcatore = (page: Page) => page.locator('.leaflet-marker-icon')
 const numero = async (page: Page, etichetta: string) =>
@@ -34,8 +39,17 @@ function attese(dx: number, dy: number) {
 const PX_GRADI = 360 / mondo(ZOOM)
 
 async function centro(page: Page) {
+  // Dal #94 la mappa sta sotto la scena: a 1280×720 può essere fuori dalla finestra, dove il mouse non arriva.
+  await mappa(page).scrollIntoViewIfNeeded()
   const box = (await mappa(page).boundingBox())!
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2, box }
+  // Il centro di Leaflet è quello dell'area interna intera (clientWidth/clientHeight sono interi, bordo
+  // escluso): con una colonna di larghezza frazionaria (441,656 px) il centro del riquadro intero se ne
+  // discosta di quasi 1 px e la prova «entro 1 px» fallirebbe per un errore di misura, non dell'app.
+  const dentro = await mappa(page).evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return { x: r.left + el.clientLeft + el.clientWidth / 2, y: r.top + el.clientTop + el.clientHeight / 2 }
+  })
+  return { x: dentro.x, y: dentro.y, box }
 }
 async function clicca(page: Page, dx: number, dy: number) {
   const c = await centro(page)
@@ -45,6 +59,17 @@ async function clicca(page: Page, dx: number, dy: number) {
 async function punta(page: Page) {
   const b = (await marcatore(page).boundingBox())!
   return { x: b.x + 14, y: b.y + 37 }
+}
+/**
+ * Punta del marcatore RELATIVA al centro della mappa in quel momento. Dal #94 la mappa sta sotto la scena e,
+ * quando in «Risultati» compare la riga di stato («Scarico l'anno tipo…», subito dopo ogni cambio di
+ * posizione), tutta la pagina sotto la scena scende di 54 px (difetto segnalato nel rapporto): le posizioni
+ * nella finestra non sono confrontabili fra due istanti, quelle relative alla mappa sì.
+ */
+async function puntaRel(page: Page) {
+  const p = await punta(page)
+  const c = await centro(page)
+  return { x: p.x - c.x, y: p.y - c.y }
 }
 async function attendiMappa(page: Page) {
   await expect(mappa(page)).toBeVisible()
@@ -96,13 +121,12 @@ test.describe('schermo largo: clic e coordinate', () => {
     await orologioFermo(page)
     await avvio(page, pvgis)
     await attendiMappa(page)
-    const c = await centro(page)
     await clicca(page, 120, 50)
     await expect(campo(page, ETICHETTE.lon)).not.toHaveValue('12,4964')
     await expect
       .poll(async () => {
-        const p = await punta(page)
-        return Math.hypot(p.x - (c.x + 120), p.y - (c.y + 50))
+        const p = await puntaRel(page)
+        return Math.hypot(p.x - 120, p.y - 50)
       })
       .toBeLessThanOrEqual(1.5)
   })
@@ -350,7 +374,7 @@ test.describe('dai campi alla mappa', () => {
     await orologioFermo(page)
     await avvio(page, pvgis)
     await attendiMappa(page)
-    const p0 = await punta(page)
+    const p0 = await puntaRel(page)
     const roma = aPixel(41.9028, 12.4964, ZOOM)
 
     await campo(page, ETICHETTE.lat).fill('45,4642')
@@ -359,7 +383,7 @@ test.describe('dai campi alla mappa', () => {
     await expect
       .poll(async () => {
         await fotogrammi(page, 100)
-        const p = await punta(page)
+        const p = await puntaRel(page)
         return Math.hypot(p.x - p0.x - (mi.x - roma.x), p.y - p0.y - (mi.y - roma.y))
       })
       .toBeLessThanOrEqual(1.5)
@@ -716,7 +740,7 @@ test.describe('controlli di zoom disattivati e segnaposto (build di produzione)'
         return { fg: g.color, bg: g.backgroundColor, border: b.borderTopWidth }
       })
       expect(contrasto(leggi(s.fg), leggi(s.bg))).toBeGreaterThanOrEqual(4.5)
-      expect(s.border).toBe('1px')
+      expect(s.border).toBe('2px') // #94: 2 px (ex aspetto B; in A era 1 px)
     })
   }
 
@@ -732,7 +756,7 @@ test.describe('controlli di zoom disattivati e segnaposto (build di produzione)'
       })
       const sfondo = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
       expect(st.h).toBeGreaterThanOrEqual(44)
-      expect(st.border).toBe('1px')
+      expect(st.border).toBe('2px') // #94: 2 px (ex aspetto B; in A era 1 px)
       expect(contrasto(leggi(st.fg), leggi(sfondo))).toBeGreaterThanOrEqual(4.5)
     })
   }

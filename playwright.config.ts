@@ -1,5 +1,4 @@
 import { defineConfig, devices } from '@playwright/test'
-import type { LookOption } from './e2e/fixtures' // solo il tipo: nessun codice di prova viene caricato
 
 // Configurazione delle prove nel browser (Playwright). Girano su Chromium contro
 // la build di produzione servita da `vite preview`.
@@ -17,7 +16,7 @@ function readPort(raw: string | undefined): number {
 }
 const PORT = readPort(process.env.PW_PORT)
 
-// Impostazioni del browser comuni ai progetti.
+// Impostazioni del browser.
 const chromiumUse = {
   ...devices['Desktop Chrome'],
   launchOptions: {
@@ -27,7 +26,7 @@ const chromiumUse = {
   },
 }
 
-export default defineConfig<{ look: LookOption }>({
+export default defineConfig({
   // Le prove stanno in e2e/, separate da src/: Vitest non le raccoglie (vedi
   // `test.include` in vite.config.ts) e Playwright non raccoglie i test di Vitest.
   testDir: 'e2e',
@@ -78,16 +77,6 @@ export default defineConfig<{ look: LookOption }>({
     {
       name: 'chromium',
       use: chromiumUse,
-    },
-    // Aspetto B «Giornata di sole» (#56): stesso browser e stesse impostazioni, ma la pagina parte con
-    // `irradia.look=b` già in memoria (opzione `look` di e2e/fixtures.ts). Esegue SOLO i file la cui
-    // verifica cambia con l'aspetto (impaginazione, colori e contrasti, barra fissa, cornice dei risultati
-    // non aggiornati). Calcolo, rete, mappa, campi e dial non dipendono dall'aspetto; `aspetto-b*.spec.ts`
-    // attivano B da sé e girano già nel progetto predefinito; `aspetto-nuovo.spec.ts` verifica A.
-    {
-      name: 'chromium-look-b',
-      testMatch: ['impaginazione.spec.ts', 'stale-results.spec.ts', 'barra-fissa.spec.ts'],
-      use: { ...chromiumUse, look: 'b' },
     },
   ],
 

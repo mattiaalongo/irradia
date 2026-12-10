@@ -10,9 +10,10 @@ async function verificaAnello(barra: Locator, nome: string): Promise<void> {
     const s = getComputedStyle(anello)
     const r = anello.getBoundingClientRect()
     const b = g.querySelector('.chart-bar-fill')!.getBoundingClientRect()
-    // --ink (ex --fg) risolto come colore di testo: il browser lo restituisce nello stesso formato del tratto.
+    // --focus-ring risolto come colore di testo: il browser lo restituisce nello stesso formato del tratto.
+    // (#94: nel tema scuro non coincide più con --ink, è bianco.)
     const sonda = document.createElement('span')
-    sonda.style.color = 'var(--ink)'
+    sonda.style.color = 'var(--focus-ring)'
     document.body.append(sonda)
     const fg = getComputedStyle(sonda).color
     sonda.remove()
@@ -24,7 +25,7 @@ async function verificaAnello(barra: Locator, nome: string): Promise<void> {
     }
   })
   expect(d.display, `${nome}: anello visibile`).not.toBe('none')
-  expect(d.stroke, `${nome}: tratto = --ink`).toBe(d.fg)
+  expect(d.stroke, `${nome}: tratto = --focus-ring`).toBe(d.fg)
   expect(d.width, `${nome}: spessore`).toBeGreaterThanOrEqual(2)
   expect(d.vector, `${nome}: vector-effect`).toBe('non-scaling-stroke')
   expect(contrasto(d.stroke, d.sfondo), `${nome}: contrasto tratto/sfondo`).toBeGreaterThanOrEqual(3)
@@ -204,25 +205,28 @@ test.describe('tastiera', () => {
     await orologioFermo(page)
     await avvio(page, pvgis)
 
-    const parametri = [
-      ETICHETTE.lat, ETICHETTE.lon, ETICHETTE.inclinazione, ETICHETTE.azimut, ETICHETTE.pannelli,
-      ETICHETTE.potenza, ETICHETTE.perdite,
+    // Nel DOM (#56, #94): prima i comandi circolari della scena (lo slider precede il campo), poi la mappa,
+    // poi latitudine e longitudine (solo campo), poi gli altri parametri (il campo precede lo slider).
+    const MAPPA = 'mappa'
+    const ordine: (Locator | typeof MAPPA)[] = [
+      slider(page, ETICHETTE.inclinazione), campo(page, ETICHETTE.inclinazione),
+      slider(page, ETICHETTE.azimut), campo(page, ETICHETTE.azimut),
+      MAPPA,
+      campo(page, ETICHETTE.lat), campo(page, ETICHETTE.lon),
+      ...[ETICHETTE.pannelli, ETICHETTE.potenza, ETICHETTE.perdite].flatMap((e) => [campo(page, e), slider(page, e)]),
     ]
-    // Nel DOM (#56): latitudine e longitudine solo campo; nei comandi circolari (inclinazione,
-    // orientamento) lo slider precede il campo; negli altri parametri il campo precede lo slider.
-    const circolariEtichette: string[] = [ETICHETTE.inclinazione, ETICHETTE.azimut]
-    const ordine = parametri.flatMap((e) =>
-      e === ETICHETTE.lat || e === ETICHETTE.lon ? [campo(page, e)]
-        : circolariEtichette.includes(e) ? [slider(page, e), campo(page, e)] : [campo(page, e), slider(page, e)],
-    )
 
-    // La mappa (contenitore, due pulsanti di zoom, due link all'attribuzione) precede i campi:
-    // si parte dall'ultimo suo controllo («Segnala un errore nella mappa», D19), così il primo Tab
-    // arriva al primo parametro. (La prova della mappa è in mappa.spec.ts.)
+    // La mappa (contenitore, due pulsanti di zoom, due link all'attribuzione) sta fra i comandi e i campi:
+    // dopo i comandi si riparte dall'ultimo suo controllo («Segnala un errore nella mappa», D19), così il
+    // primo Tab arriva a latitudine. (La prova della mappa è in mappa.spec.ts.)
     const attribuzione = page.getByRole('link', { name: 'Segnala un errore nella mappa' })
     await expect(attribuzione).toBeVisible()
-    await attribuzione.focus()
+    await page.locator('body').click({ position: { x: 1, y: 1 } }) // il primo Tab parte dall'inizio pagina
     for (const controllo of ordine) {
+      if (controllo === MAPPA) {
+        await attribuzione.focus()
+        continue
+      }
       await page.keyboard.press('Tab')
       await expect(controllo).toBeFocused()
       // Comandi circolari: niente contorno sul <input> trasparente, il fuoco è l'anello SVG .dial-ring.
@@ -242,7 +246,7 @@ test.describe('tastiera', () => {
       // ::-webkit-slider-thumb); in ogni altro caso il contorno dell'elemento. Colore dell'anello = --ink.
       const f = await controllo.evaluate((el) => {
         const sonda = document.createElement('span')
-        sonda.style.color = 'var(--ink)'
+        sonda.style.color = 'var(--focus-ring)'
         document.body.append(sonda)
         const ink = getComputedStyle(sonda).color
         sonda.remove()
@@ -270,11 +274,11 @@ test.describe('tastiera', () => {
       const conContorno = [f.proprio, f.num].find((c) => c && c.style !== 'none' && c.width > 0)
       if (conContorno) {
         expect(conContorno.width, 'outline-width').toBeGreaterThanOrEqual(2)
-        expect(conContorno.color, 'colore del contorno = --ink').toBe(f.ink)
+        expect(conContorno.color, 'colore del contorno = --focus-ring').toBe(f.ink)
         expect(contrasto(conContorno.color, f.sfondo), 'contorno/sfondo').toBeGreaterThanOrEqual(3)
       } else {
         expect(f.thumb, 'regola :focus-visible::-webkit-slider-thumb con box-shadow').not.toBe('')
-        expect(f.thumb, 'anello sul cursore: colore --focus-ring (= --ink)').toContain('--focus-ring')
+        expect(f.thumb, 'anello sul cursore: colore --focus-ring ').toContain('--focus-ring')
       }
     }
 
@@ -332,7 +336,7 @@ test.describe('tastiera', () => {
       const d = await pulsante.evaluate((el) => {
         const s = getComputedStyle(el)
         const sonda = document.createElement('span')
-        sonda.style.color = 'var(--ink)'
+        sonda.style.color = 'var(--focus-ring)'
         document.body.append(sonda)
         const fg = getComputedStyle(sonda).color
         sonda.remove()

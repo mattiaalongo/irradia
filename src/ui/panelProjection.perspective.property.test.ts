@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { PREVIEW_VARIANTS } from './panelPreviewVariants'
+import { PREVIEW_SCENE } from './panelPreviewScene'
 import { projectPanel, type PanelProjection, type Point2 } from './panelProjection'
 
 // Prove del tester (#56 parte 2): la vista in PROSPETTIVA dell'anteprima B non deve mai produrre
@@ -12,7 +12,7 @@ function allPoints(p: PanelProjection): Point2[] {
 const finite = (p: PanelProjection) => allPoints(p).every((q) => Number.isFinite(q.x) && Number.isFinite(q.y))
 
 describe('projectPanel in prospettiva (proprietà)', () => {
-  const B = PREVIEW_VARIANTS.b.scene
+  const B = PREVIEW_SCENE.scene
 
   it('scena B: nessun NaN/Infinity per OGNI inclinazione 0-90 (interi) e OGNI azimut 0-359 (interi)', () => {
     // Le due grandezze dell'interfaccia sono intere (slider/comando): si prova l'intero spazio, 91 × 360.

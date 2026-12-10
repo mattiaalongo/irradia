@@ -64,7 +64,7 @@ export interface FontLicence {
 export const FONT_SOURCES: readonly { family: string; files: readonly string[]; licenceFile: string }[] = [
   {
     family: 'Barlow',
-    files: ['barlow-latin-400-normal.woff2', 'barlow-latin-500-normal.woff2', 'barlow-latin-600-normal.woff2'],
+    files: ['barlow-latin-400-normal.woff2', 'barlow-latin-600-normal.woff2'],
     licenceFile: 'licenses/OFL-Barlow.txt',
   },
   {

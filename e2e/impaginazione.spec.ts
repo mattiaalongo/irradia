@@ -62,16 +62,6 @@ async function coloriEffettivi(el: Locator): Promise<{ testo: string; sfondi: st
   })
 }
 
-function sfondoEffettivo(sfondi: string[]): Rgba {
-  // Si parte da bianco opaco (canvas del browser) e si compongono gli strati dal più esterno.
-  let base: Rgba = [255, 255, 255, 1]
-  for (const css of [...sfondi].reverse()) {
-    const [r, g, b, a] = leggiColore(css)
-    base = [r * a + base[0] * (1 - a), g * a + base[1] * (1 - a), b * a + base[2] * (1 - a), 1]
-  }
-  return base
-}
-
 test.describe('contrasto della nota sotto il totale', () => {
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`tema ${colorScheme}: contrasto ≥ 4,5:1`, async ({ page, pvgis }) => {
@@ -81,14 +71,25 @@ test.describe('contrasto della nota sotto il totale', () => {
       const nota = totale(page).getByText(/Stima su un anno tipo/)
       await expect(nota).toBeVisible()
 
-      const { testo, sfondi, opacita } = await coloriEffettivi(nota)
+      const { testo, opacita } = await coloriEffettivi(nota)
       expect(opacita, 'la nota non deve essere attenuata (stato "stale")').toBe(1)
-      const sfondo = sfondoEffettivo(sfondi)
+      // #94: la nota sta sul cielo (sfumatura di `main::before`, non un colore di sfondo di un antenato):
+      // contrasto contro ENTRAMBI gli estremi (--sky-top e --sky-bot), vale il peggiore. Se l'elemento non
+      // fosse sul cielo questa misura sarebbe sbagliata: per questo si controlla prima.
+      expect(await nota.evaluate((n) => n.closest('.scene') !== null), 'la nota sta nella scena (sul cielo)').toBe(true)
+      const cielo = await page.evaluate(() => ['--sky-top', '--sky-bot'].map((v) => {
+        const e = document.createElement('i')
+        e.style.color = `var(${v})`
+        document.body.appendChild(e)
+        const c = getComputedStyle(e).color
+        e.remove()
+        return c
+      }))
       const fg = leggiColore(testo)
       expect(fg[3], 'il testo deve essere opaco').toBe(1)
-      const c = contrasto(fg, sfondo)
-      // Valori dichiarati in CLAUDE.md: 5,1:1 (chiaro) e 6,3:1 (scuro).
-      expect(c, `contrasto ${c.toFixed(2)}:1 (testo ${testo}, sfondo ${sfondo.map(Math.round)})`).toBeGreaterThanOrEqual(4.5)
+      const c = Math.min(...cielo.map((bg) => contrasto(fg, leggiColore(bg))))
+      // Valori dichiarati in CLAUDE.md per il testo secondario sul cielo: 5,09:1 (chiaro) e 4,57:1 (scuro).
+      expect(c, `contrasto ${c.toFixed(2)}:1 (testo ${testo}, cielo ${cielo.join(' / ')})`).toBeGreaterThanOrEqual(colorScheme === 'light' ? 5.08 : 4.56)
     })
   }
 })

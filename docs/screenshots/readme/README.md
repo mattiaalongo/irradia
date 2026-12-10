@@ -5,19 +5,23 @@ A differenza delle cartelle `pr-<n>/`, questa cartella segue il README: quando
 l'interfaccia cambia, le immagini si rifanno con gli **stessi nomi** (la storia git
 conserva le versioni precedenti).
 
-| File | Aspetto e tema | Viewport | Scala |
+| File | Tema | Viewport | Scala |
 |---|---|---|---|
-| `a-desktop-light.png` | A «Strumento», chiaro (in cima al README) | 1440×900 | 1 |
-| `b-desktop-dark.png` | B «Giornata di sole», scuro | 1440×1260 | 1 |
-| `a-phone-light-map.png` | A, chiaro, telefono con «Scegli sulla mappa» aperta | 390×844 (telefono, tocco) | 1 |
+| `desktop-light.png` | chiaro (in cima al README) | 1440×1260 | 1 |
+| `desktop-dark.png` | scuro | 1440×1260 | 1 |
+| `phone-light-map.png` | chiaro, telefono con «Scegli sulla mappa» aperta | 390×844 (telefono, tocco) | 1 |
 
-## Come sono state fatte (08/12/2026)
+Dalla #94 (09/12/2026) l'app ha un solo aspetto (ex «Giornata di sole»): i nomi non
+hanno più il prefisso `a-`/`b-` dell'aspetto. Le immagini precedenti (aspetti A e B,
+08/12/2026) restano nella storia git.
+
+## Come sono state fatte (09/12/2026, #94; prima versione 08/12/2026)
 
 1. `npm run build` **senza** `VITE_TILE_URL` (vale l'indirizzo predefinito delle
    tessere OpenStreetMap), poi `npx vite preview --port <porta> --strictPort`.
 2. Chromium con Playwright, script **fuori dal repository** (non versionato):
-   lingua `it-IT`, fuso `Europe/Rome`, tema con `colorScheme`, aspetto scritto in
-   `localStorage['irradia.look']` (`a`/`b`) con `addInitScript` prima del caricamento.
+   lingua `it-IT`, fuso `Europe/Rome`, tema con `colorScheme` (un solo contesto per
+   le due immagini da computer, `emulateMedia` per passare allo scuro).
 3. **PVGIS simulato** con `page.route('**/api/pvgis/**')` che risponde con
    `src/engine/__fixtures__/pvgis-tmy-roma.json`: posizione e parametri predefiniti
    (Roma centro), totale annuo 6.498 kWh. Nessuna richiesta a PVGIS.

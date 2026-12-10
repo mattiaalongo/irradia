@@ -1,17 +1,15 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import './lookB.css'
 import App from './App.tsx'
 import ErrorBoundary, { ReloadFallback } from './ui/ErrorBoundary'
 import { APP_ERROR_TEXT } from './ui/errorBoundaryText'
-import { applyLook, browserStorage, readStoredLook } from './ui/look'
+import { browserStorage, forgetLegacyKeys } from './ui/deviceStorage'
 
-// Aspetto della pagina (#56 parte 2): letto e applicato PRIMA del primo disegno, così la pagina
-// compare subito con l'aspetto giusto. L'attributo sta su <html> perché anche la barriera d'errore
-// qui sotto, fuori da <App>, prenda i colori dell'aspetto scelto.
-const look = readStoredLook(browserStorage())
-applyLook(document.documentElement, look)
+// Prima del primo disegno. Qui si cancellano le voci lasciate sul dispositivo dalle versioni
+// precedenti (decisione D1 del PO del 09/12/2026, #94); non lancia mai, anche senza memoria.
+// È anche il punto in cui la #96 applicherà il tema scelto, così da non avere lampeggi.
+forgetLegacyKeys(browserStorage())
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -23,7 +21,7 @@ createRoot(document.getElementById('root')!).render(
         </main>
       }
     >
-      <App initialLook={look} />
+      <App />
     </ErrorBoundary>
   </StrictMode>,
 )

@@ -9,9 +9,9 @@
  * - Caratteri solo dai file locali di `src/assets/fonts/` (mai da CDN). Ogni `.woff2` emesso
  *   deve avere la sua licenza nella pagina delle licenze (`scripts/licence-page.ts`), altrimenti
  *   la build fallisce.
- * - Colori e caratteri sono COPIATI da `src/index.css` (aspetto A): importarlo porterebbe nelle
- *   pagine tutto lo stile dell'app (~28 kB) per usare dieci variabili. Se cambiano là, cambiare qui
- *   (stessi nomi di variabile, così il confronto è immediato).
+ * - Colori e caratteri sono i valori dell'ex aspetto A «Strumento», conservati qui fino alla #97
+ *   (pagine documento nell'aspetto unico). Non si importa `src/index.css`: porterebbe nelle pagine
+ *   tutto lo stile dell'app per usare dieci variabili.
  */
 
 @font-face { font-family: 'Barlow'; font-weight: 400; font-style: normal; font-display: swap; src: url('../assets/fonts/barlow-latin-400-normal.woff2') format('woff2'); }

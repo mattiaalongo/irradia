@@ -359,22 +359,32 @@ test.describe('anello di focus', () => {
         })
       // senza fuoco: anello nascosto
       for (const s of [tilt(page), azimut(page)]) expect((await misura(s)).ringDisplay).toBe('none')
-      await campo(page, ETICHETTE.lon).focus()
+      // #94: i comandi circolari stanno in cima alla scena, sul cielo (sfumatura): il primo Tab dall'inizio
+      // pagina arriva all'inclinazione; i fondi sono i DUE estremi della sfumatura.
+      const cielo = await page.evaluate(() => ['--sky-top', '--sky-bot'].map((v) => {
+        const e = document.createElement('i')
+        e.style.color = `var(${v})`
+        document.body.appendChild(e)
+        const c = getComputedStyle(e).color
+        e.remove()
+        return c
+      }))
+      const peggio = (fg: string) => Math.min(...cielo.map((bg) => contrasto(fg, bg)))
+      await page.locator('body').click({ position: { x: 1, y: 1 } })
       await page.keyboard.press('Tab')
       await expect(tilt(page)).toBeFocused()
       let m = await misura(tilt(page))
       expect(m.ringDisplay).not.toBe('none')
       expect(m.ringW).toBeGreaterThanOrEqual(2)
       expect(contrasto(m.ring, m.halo), 'anello/alone').toBeGreaterThanOrEqual(3)
-      expect(contrasto(m.ring, m.face), 'anello/quadrante').toBeGreaterThanOrEqual(3)
-      expect(contrasto(m.ring, m.boxBg), 'anello/fondo').toBeGreaterThanOrEqual(3)
+      expect(peggio(m.ring), 'anello/cielo (estremo peggiore)').toBeGreaterThanOrEqual(3)
       await page.keyboard.press('Tab') // campo dell'inclinazione
       await page.keyboard.press('Tab') // bussola
       await expect(azimut(page)).toBeFocused()
       m = await misura(azimut(page))
       expect(m.ringDisplay).not.toBe('none')
       expect(contrasto(m.ring, m.halo), 'anello/alone').toBeGreaterThanOrEqual(3)
-      expect(contrasto(m.ring, m.face), 'anello/quadrante').toBeGreaterThanOrEqual(3)
+      expect(peggio(m.ring), 'anello/cielo (estremo peggiore)').toBeGreaterThanOrEqual(3)
       // il primo non mostra più l'anello
       expect((await misura(tilt(page))).ringDisplay).toBe('none')
     })
@@ -383,31 +393,38 @@ test.describe('anello di focus', () => {
       await page.emulateMedia({ colorScheme })
       await orologioFermo(page)
       await avvio(page, pvgis)
+      // #94: i comandi stanno sul cielo (sfumatura): contrasto contro i DUE estremi (--sky-top, --sky-bot).
       const d = await page.evaluate(() => {
         const pick = (sel: string, prop: 'stroke' | 'fill') => getComputedStyle(document.querySelector(sel)!)[prop]
+        const rgb = (v: string): string => {
+          const e = document.createElement('i')
+          e.style.color = `var(${v})`
+          document.body.appendChild(e)
+          const c = getComputedStyle(e).color
+          e.remove()
+          return c
+        }
         return {
-          face: pick('.angle-dial-azimuth .dial-face', 'fill'),
+          cielo: [rgb('--sky-top'), rgb('--sky-bot')],
           ticks: pick('.angle-dial-azimuth .dial-ticks', 'stroke'),
           arc: pick('.angle-dial-azimuth .dial-arc', 'stroke'),
           needle: pick('.angle-dial-azimuth .dial-needle', 'stroke'),
           letter: pick('.angle-dial-azimuth .dial-letter', 'fill'),
-          num: pick('.angle-dial-azimuth .dial-num', 'fill'),
           handle: pick('.angle-dial-azimuth .dial-handle', 'fill'),
-          dot: pick('.angle-dial-azimuth .dial-handle-dot', 'fill'),
+          handleEdge: pick('.angle-dial-azimuth .dial-handle', 'stroke'),
           sweep: pick('.angle-dial-tilt .dial-sweep', 'stroke'),
           tiltNum: pick('.angle-dial-tilt .dial-num', 'fill'),
-          tiltFace: pick('.angle-dial-tilt .dial-face', 'fill'),
         }
       })
-      expect(contrasto(d.ticks, d.face), 'tacche').toBeGreaterThanOrEqual(3)
-      expect(contrasto(d.arc, d.face), 'bordo').toBeGreaterThanOrEqual(3)
-      expect(contrasto(d.needle, d.face), 'lancetta').toBeGreaterThanOrEqual(3)
-      expect(contrasto(d.handle, d.face), 'cursore').toBeGreaterThanOrEqual(3)
-      expect(contrasto(d.sweep, d.tiltFace), 'arco attivo').toBeGreaterThanOrEqual(3)
-      expect(contrasto(d.dot, d.handle), 'punto sul cursore').toBeGreaterThanOrEqual(3)
-      expect(contrasto(d.letter, d.face), 'lettere N E S O').toBeGreaterThanOrEqual(4.5)
-      expect(contrasto(d.num, d.face), 'numeri').toBeGreaterThanOrEqual(4.5)
-      expect(contrasto(d.tiltNum, d.tiltFace), 'numeri dell\'inclinazione').toBeGreaterThanOrEqual(4.5)
+      const peggio = (fg: string) => Math.min(...d.cielo.map((bg) => contrasto(fg, bg)))
+      expect(peggio(d.ticks), 'tacche').toBeGreaterThanOrEqual(3)
+      expect(peggio(d.arc), 'bordo (arco vuoto)').toBeGreaterThanOrEqual(3)
+      expect(peggio(d.needle), 'lancetta').toBeGreaterThanOrEqual(3)
+      // Il cursore: riempimento o bordo, basta che uno dei due si stacchi dal fondo (come in contrasti.spec.ts).
+      expect(Math.min(...d.cielo.map((bg) => Math.max(contrasto(d.handle, bg), contrasto(d.handleEdge, bg)))), 'cursore').toBeGreaterThanOrEqual(3)
+      expect(peggio(d.sweep), 'arco attivo').toBeGreaterThanOrEqual(3)
+      expect(peggio(d.letter), 'lettere N E S O').toBeGreaterThanOrEqual(4.5)
+      expect(peggio(d.tiltNum), 'numeri dell\'inclinazione (0° e 90°)').toBeGreaterThanOrEqual(4.5)
     })
   }
 })
@@ -566,7 +583,8 @@ test.describe('anteprima del pannello', () => {
     await page.keyboard.press('PageUp') // 55°
     await page.keyboard.press('PageUp') // 65°
     await expect(anteprima(page)).toHaveAttribute('data-face', 'back')
-    await expect(page.locator('.pp-side-label')).toHaveText('65°')
+    // #94: l'anteprima dell'unico aspetto non ha il riquadro di profilo quotato (c'era solo in A).
+    await expect(page.locator('.pp-side-label')).toHaveCount(0)
   })
 
   test('nessun NaN, Infinity o undefined negli attributi per tutte le combinazioni estreme', async ({ page, pvgis }) => {
@@ -646,29 +664,28 @@ test.describe('aspetto e rete', () => {
       return {
         canvas: getComputedStyle(document.body).backgroundColor,
         text: getComputedStyle(document.body).color,
-        face: g('.angle-dial-azimuth .dial-face', 'fill'),
         ticks: g('.angle-dial-azimuth .dial-ticks', 'stroke'),
         arc: g('.angle-dial-azimuth .dial-arc', 'stroke'),
         needle: g('.angle-dial-azimuth .dial-needle', 'stroke'),
         letter: g('.angle-dial-azimuth .dial-letter', 'fill'),
         num: g('.angle-dial-azimuth .dial-num', 'fill'),
         handle: g('.angle-dial-azimuth .dial-handle', 'fill'),
-        dot: g('.angle-dial-azimuth .dial-handle-dot', 'fill'),
         sweep: g('.angle-dial-tilt .dial-sweep', 'stroke'),
-        axes: g('.angle-dial-tilt .dial-axes', 'stroke'),
         tiltTicks: g('.angle-dial-tilt .dial-ticks', 'stroke'),
       }
     })
-    for (const k of ['ticks', 'arc', 'needle', 'letter', 'num', 'tiltTicks', 'axes'] as const) {
+    // #94: senza `.dial-axes` (c'erano solo in A) e senza fondo proprio del quadrante: in forced-colors il
+    // cielo sfumato sparisce e il fondo è la tela (Canvas).
+    for (const k of ['ticks', 'arc', 'needle', 'letter', 'num', 'tiltTicks'] as const) {
       expect(d[k], k).not.toBe('none')
-      expect(contrasto(d[k], d.face), `${k} su sfondo del quadrante`).toBeGreaterThanOrEqual(3)
+      expect(contrasto(d[k], d.canvas), `${k} su Canvas`).toBeGreaterThanOrEqual(3)
     }
     expect(d.handle).not.toBe('none')
-    expect(contrasto(d.handle, d.face), 'cursore').toBeGreaterThanOrEqual(3)
-    expect(contrasto(d.dot, d.handle), 'punto sul cursore').toBeGreaterThanOrEqual(3)
-    expect(contrasto(d.sweep, d.face), 'arco attivo').toBeGreaterThanOrEqual(3)
+    expect(contrasto(d.handle, d.canvas), 'cursore').toBeGreaterThanOrEqual(3)
+    // (#94: il punto sul cursore `.dial-handle-dot` è `display: none`, come in B.)
+    expect(contrasto(d.sweep, d.canvas), 'arco attivo').toBeGreaterThanOrEqual(3)
     // anello di focus con colori di sistema
-    await campo(page, ETICHETTE.lon).focus()
+    await page.locator('body').click({ position: { x: 1, y: 1 } })
     await page.keyboard.press('Tab')
     await expect(tilt(page)).toBeFocused()
     const ring = await tilt(page).evaluate((el) => {

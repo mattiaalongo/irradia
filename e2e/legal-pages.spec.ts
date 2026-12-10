@@ -243,97 +243,89 @@ test.describe('piè di pagina dell\'app', () => {
   })
 })
 
-for (const look of ['a', 'b'] as const) {
-  test.describe(`aspetto ${look.toUpperCase()}`, () => {
-    test.use({ look })
+for (const scheme of SCHEMI) {
+  test(`contrasto dei collegamenti e dei testi del piè di pagina e della nota delle fonti (${scheme})`, async ({ page, pvgis }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await orologioFermo(page)
+    await avvio(page, pvgis)
 
-    for (const scheme of SCHEMI) {
-      test(`contrasto dei collegamenti e dei testi del piè di pagina e della nota delle fonti (${scheme})`, async ({ page, pvgis }) => {
-        await page.emulateMedia({ colorScheme: scheme })
-        await page.setViewportSize({ width: 1280, height: 900 })
-        await orologioFermo(page)
-        await avvio(page, pvgis)
-        expect(await page.locator('html').getAttribute('data-look') === 'b').toBe(look === 'b')
-
-        /** Sfondi possibili: se l'elemento sta sul cielo (B) i due estremi della sfumatura, altrimenti il fondo effettivo. */
-        const fondi = async (el: Locator): Promise<string[]> =>
-          el.evaluate((n) => {
-            const rgb = (v: string): string => {
-              const e = document.createElement('i')
-              e.style.color = `var(${v})`
-              document.body.appendChild(e)
-              const c = getComputedStyle(e).color
-              e.remove()
-              return c
-            }
-            const opaco = (c: string) => !/rgba?\(.*,\s*0\)$/.test(c) && c !== 'transparent'
-            const B = document.documentElement.getAttribute('data-look') === 'b'
-            for (let e: Element | null = n; e; e = e.parentElement) {
-              const bg = getComputedStyle(e).backgroundColor
-              if (opaco(bg)) return [bg]
-              if (B && e.matches('.scene, main > header')) return [rgb('--sky-top'), rgb('--sky-bot')]
-            }
-            return [getComputedStyle(document.body).backgroundColor]
-          })
-
-        const voci: { nome: string; el: Locator }[] = [
-          { nome: 'collegamento PVGIS (nota delle fonti)', el: page.getByRole('link', { name: 'PVGIS (si apre in una nuova scheda)' }) },
-          { nome: 'nota delle fonti', el: page.locator('p.source') },
-          { nome: 'collegamento Informativa', el: page.getByRole('contentinfo').getByRole('link', { name: /^Informativa/ }) },
-          { nome: 'collegamento Licenze', el: page.getByRole('contentinfo').getByRole('link', { name: /^Licenze/ }) },
-          { nome: 'collegamento email', el: page.getByRole('contentinfo').locator('a[href^="mailto:"]') },
-          { nome: 'testo Privacy', el: page.getByRole('contentinfo').locator('p').first() },
-          { nome: 'testo Avvertenza', el: page.getByRole('contentinfo').locator('p').nth(1) },
-        ]
-        const sotto: string[] = []
-        for (const { nome, el } of voci) {
-          await expect(el, nome).toHaveCount(1)
-          const fg = await colore(el)
-          for (const bg of await fondi(el)) {
-            const c = contrasto(fg, bg)
-            if (c < 4.5) sotto.push(`${nome}: ${c.toFixed(2)} < 4,5`)
-          }
-          const deco = await el.evaluate((x) => getComputedStyle(x).textDecorationLine)
-          if (nome.startsWith('collegamento') && !deco.includes('underline')) sotto.push(`${nome}: non sottolineato`)
-        }
-        // Anello di focus (variabile --focus-ring) contro il fondo del piè di pagina: ≥ 3:1.
-        const anello = await page.evaluate(() => {
+    /** Sfondi possibili: se l'elemento sta sul cielo i due estremi della sfumatura, altrimenti il fondo effettivo. */
+    const fondi = async (el: Locator): Promise<string[]> =>
+      el.evaluate((n) => {
+        const rgb = (v: string): string => {
           const e = document.createElement('i')
-          e.style.color = 'var(--focus-ring)'
+          e.style.color = `var(${v})`
           document.body.appendChild(e)
           const c = getComputedStyle(e).color
           e.remove()
           return c
-        })
-        for (const bg of await fondi(page.getByRole('contentinfo'))) {
-          const c = contrasto(anello, bg)
-          if (c < 3) sotto.push(`anello di focus: ${c.toFixed(2)} < 3`)
         }
-        expect(sotto).toEqual([])
+        const opaco = (c: string) => !/rgba?\(.*,\s*0\)$/.test(c) && c !== 'transparent'
+          for (let e: Element | null = n; e; e = e.parentElement) {
+          const bg = getComputedStyle(e).backgroundColor
+          if (opaco(bg)) return [bg]
+          if (e.matches('.scene, main > header')) return [rgb('--sky-top'), rgb('--sky-bot')]
+        }
+        return [getComputedStyle(document.body).backgroundColor]
       })
-    }
 
-    for (const width of [360, 390, 412]) {
-      test(`${width} px: ultima riga del piè di pagina sopra la barra fissa, nessuno scorrimento orizzontale`, async ({ page, pvgis }) => {
-        await page.setViewportSize({ width, height: 700 })
-        await orologioFermo(page)
-        await avvio(page, pvgis)
-        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-        const footer = page.getByRole('contentinfo')
-        const ultima = footer.locator('.site-footer-links')
-        await expect(ultima).toBeInViewport({ ratio: 1 })
-        const barra = page.getByTestId('sticky-total')
-        await expect(barra).toBeVisible()
-        const b = (await barra.boundingBox())!
-        const u = (await ultima.boundingBox())!
-        expect(u.y + u.height, 'ultima riga sopra la barra').toBeLessThanOrEqual(b.y)
-        // Tutto il piè di pagina sta nella larghezza dello schermo.
-        const f = (await footer.boundingBox())!
-        expect(f.x).toBeGreaterThanOrEqual(0)
-        expect(f.x + f.width).toBeLessThanOrEqual(width)
-        const m = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth])
-        expect(m[0]).toBeLessThanOrEqual(m[1])
-      })
+    const voci: { nome: string; el: Locator }[] = [
+      { nome: 'collegamento PVGIS (nota delle fonti)', el: page.getByRole('link', { name: 'PVGIS (si apre in una nuova scheda)' }) },
+      { nome: 'nota delle fonti', el: page.locator('p.source') },
+      { nome: 'collegamento Informativa', el: page.getByRole('contentinfo').getByRole('link', { name: /^Informativa/ }) },
+      { nome: 'collegamento Licenze', el: page.getByRole('contentinfo').getByRole('link', { name: /^Licenze/ }) },
+      { nome: 'collegamento email', el: page.getByRole('contentinfo').locator('a[href^="mailto:"]') },
+      { nome: 'testo Privacy', el: page.getByRole('contentinfo').locator('p').first() },
+      { nome: 'testo Avvertenza', el: page.getByRole('contentinfo').locator('p').nth(1) },
+    ]
+    const sotto: string[] = []
+    for (const { nome, el } of voci) {
+      await expect(el, nome).toHaveCount(1)
+      const fg = await colore(el)
+      for (const bg of await fondi(el)) {
+        const c = contrasto(fg, bg)
+        if (c < 4.5) sotto.push(`${nome}: ${c.toFixed(2)} < 4,5`)
+      }
+      const deco = await el.evaluate((x) => getComputedStyle(x).textDecorationLine)
+      if (nome.startsWith('collegamento') && !deco.includes('underline')) sotto.push(`${nome}: non sottolineato`)
     }
+    // Anello di focus (variabile --focus-ring) contro il fondo del piè di pagina: ≥ 3:1.
+    const anello = await page.evaluate(() => {
+      const e = document.createElement('i')
+      e.style.color = 'var(--focus-ring)'
+      document.body.appendChild(e)
+      const c = getComputedStyle(e).color
+      e.remove()
+      return c
+    })
+    for (const bg of await fondi(page.getByRole('contentinfo'))) {
+      const c = contrasto(anello, bg)
+      if (c < 3) sotto.push(`anello di focus: ${c.toFixed(2)} < 3`)
+    }
+    expect(sotto).toEqual([])
+  })
+}
+
+for (const width of [360, 390, 412]) {
+  test(`${width} px: ultima riga del piè di pagina sopra la barra fissa, nessuno scorrimento orizzontale`, async ({ page, pvgis }) => {
+    await page.setViewportSize({ width, height: 700 })
+    await orologioFermo(page)
+    await avvio(page, pvgis)
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    const footer = page.getByRole('contentinfo')
+    const ultima = footer.locator('.site-footer-links')
+    await expect(ultima).toBeInViewport({ ratio: 1 })
+    const barra = page.getByTestId('sticky-total')
+    await expect(barra).toBeVisible()
+    const b = (await barra.boundingBox())!
+    const u = (await ultima.boundingBox())!
+    expect(u.y + u.height, 'ultima riga sopra la barra').toBeLessThanOrEqual(b.y)
+    // Tutto il piè di pagina sta nella larghezza dello schermo.
+    const f = (await footer.boundingBox())!
+    expect(f.x).toBeGreaterThanOrEqual(0)
+    expect(f.x + f.width).toBeLessThanOrEqual(width)
+    const m = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth])
+    expect(m[0]).toBeLessThanOrEqual(m[1])
   })
 }

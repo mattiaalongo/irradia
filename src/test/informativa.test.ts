@@ -21,10 +21,14 @@ import { pointFromMap } from '../ui/mapArea'
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const PAGE = readFileSync(`${ROOT}informativa.html`, 'utf8')
 
-/** Data dell'ultima approvazione del PO del testo (anche scritta nella pagina: «Ultimo aggiornamento»). */
-const APPROVED_ON = '8 dicembre 2026'
+/**
+ * Data dell'ultima approvazione del PO del testo (anche scritta nella pagina: «Ultimo aggiornamento»).
+ * Approvazioni: 08/12/2026 (testo iniziale, #77); 09/12/2026 (un solo aspetto, voce `irradia.look`
+ * cancellata e non più salvata, #94).
+ */
+const APPROVED_ON = '9 dicembre 2026'
 /** SHA-256 del testo approvato (vedi `normalizedText`). */
-const APPROVED_SHA256 = '424d291d6c85e9148f4033dd964614146e9c935f593697c71870d15cc0364bce'
+const APPROVED_SHA256 = '8d746a116f5542685b904fb0a31ae5ebfb217d33db68e24a9b6f0e7f9ad8d01e'
 
 /** Testo visibile: commenti e `<head>` tolti, blocchi separati da uno spazio, tag in linea tolti, spazi compressi. */
 function normalizedText(html: string): string {
@@ -39,12 +43,15 @@ function normalizedText(html: string): string {
 const text = normalizedText(PAGE)
 
 /**
- * Chiave della memoria del browser, letta dal sorgente di `src/ui/look.ts`: importare quel modulo
- * porterebbe `window` nei tipi di questo test (che non ha il DOM, `tsconfig.node.json`).
+ * Voci lasciate dalle versioni precedenti, lette dal sorgente di `src/ui/deviceStorage.ts`
+ * (`LEGACY_STORAGE_KEYS`): importare quel modulo porterebbe `window` e `Storage` nei tipi di questo
+ * test (che non ha il DOM, `tsconfig.node.json`).
  */
-const LOOK_STORAGE_KEY = /export const LOOK_STORAGE_KEY = '([^']+)'/.exec(
-  readFileSync(`${ROOT}src/ui/look.ts`, 'utf8'),
-)?.[1]
+const LEGACY_STORAGE_KEYS = [
+  ...(/export const LEGACY_STORAGE_KEYS = \[([^\]]*)\] as const/.exec(
+    readFileSync(`${ROOT}src/ui/deviceStorage.ts`, 'utf8'),
+  )?.[1] ?? '').matchAll(/'([^']+)'/g),
+].map((m) => m[1])
 
 describe('informativa sulla privacy', () => {
   it('il testo è quello approvato dal PO (impronta SHA-256): ogni modifica richiede una nuova approvazione', () => {
@@ -81,9 +88,10 @@ describe('informativa sulla privacy', () => {
   })
 
   // Ancore: ciò che l'informativa afferma deve restare vero per il codice.
-  it('la chiave nella memoria del browser è quella del codice (irradia.look)', () => {
-    expect(LOOK_STORAGE_KEY, 'costante non trovata in look.ts').toBeTruthy()
-    expect(text).toContain(`voce «${LOOK_STORAGE_KEY}»`)
+  it('la voce che l\'informativa dice di cancellare è quella che il codice cancella (irradia.look)', () => {
+    expect(LEGACY_STORAGE_KEYS, 'LEGACY_STORAGE_KEYS non trovata in deviceStorage.ts').toEqual(['irradia.look'])
+    for (const key of LEGACY_STORAGE_KEYS) expect(PAGE).toContain(`voce «<code>${key}</code>»`)
+    expect(text).toContain('non salva nulla nella memoria del browser')
   })
 
   it('«4 decimali (circa 11 m)»: l\'intermediario accetta 4 decimali e rifiuta il quinto, la mappa arrotonda a 4', async () => {
