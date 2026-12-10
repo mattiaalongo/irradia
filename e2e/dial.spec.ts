@@ -371,6 +371,7 @@ test.describe('anello di focus', () => {
       }))
       const peggio = (fg: string) => Math.min(...cielo.map((bg) => contrasto(fg, bg)))
       await page.locator('body').click({ position: { x: 1, y: 1 } })
+      await page.keyboard.press('Tab') // #96: il primo punto di sosta è l'interruttore del tema
       await page.keyboard.press('Tab')
       await expect(tilt(page)).toBeFocused()
       let m = await misura(tilt(page))
@@ -689,6 +690,7 @@ test.describe('aspetto e rete', () => {
     expect(contrasto(d.sweep, d.canvas), 'arco attivo').toBeGreaterThanOrEqual(3)
     // anello di focus con colori di sistema
     await page.locator('body').click({ position: { x: 1, y: 1 } })
+    await page.keyboard.press('Tab') // #96: il primo punto di sosta è l'interruttore del tema
     await page.keyboard.press('Tab')
     await expect(tilt(page)).toBeFocused()
     const ring = await tilt(page).evaluate((el) => {

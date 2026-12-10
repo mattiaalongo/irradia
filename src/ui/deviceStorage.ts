@@ -6,9 +6,11 @@
  * `irradia.look` non è più usata, e un dato non più usato non deve restare sul dispositivo; l'informativa
  * dice che Irradia la cancella alla prima visita).
  *
- * VINCOLO per la #96 (tema chiaro/scuro scelto dall'utente): la lettura e la scrittura del tema andranno
- * in questo modulo, ma la sua voce deve avere un nome DIVERSO da tutti quelli di `LEGACY_STORAGE_KEYS`
- * (per esempio `irradia.theme`, mai `irradia.look`), altrimenti verrebbe cancellata a ogni avvio.
+ * La #96 (tema chiaro/scuro) NON salva nulla: la scelta dura finché la pagina è aperta (decisione D1 del
+ * PO del 10/12/2026) e `src/test/noDeviceWrites.test.ts` fa fallire la CI se il codice dell'app scrive sul
+ * dispositivo. Se un giorno si ricorderà qualcosa, serve una decisione nuova del PO (informativa e piè di
+ * pagina cambierebbero) e la voce NON deve chiamarsi come una di `LEGACY_STORAGE_KEYS` (mai `irradia.look`),
+ * altrimenti verrebbe cancellata a ogni avvio.
  *
  * TypeScript puro: nessuna dipendenza da React; la memoria arriva come parametro (sostituibile nei test).
  */

@@ -158,7 +158,8 @@ test.describe('tastiera rapida e ridimensionamento', () => {
     await orologioFermo(page)
     await avvio(page, pvgis)
     await page.locator('body').click({ position: { x: 1, y: 1 } })
-    await page.keyboard.press('Tab') // #94: il primo punto di sosta è il comando dell'inclinazione
+    await page.keyboard.press('Tab') // #96: il primo punto di sosta è l'interruttore del tema
+    await page.keyboard.press('Tab') // poi il comando dell'inclinazione
     const t = slider(page, ETICHETTE.inclinazione)
     await expect(t).toBeFocused()
     for (const tema of ['dark', 'light', 'dark'] as const) {

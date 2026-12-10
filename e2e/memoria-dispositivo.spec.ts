@@ -12,7 +12,7 @@ const VOCE_VECCHIA = 'irradia.look'
 const voce = (page: import('@playwright/test').Page, chiave: string) =>
   page.evaluate((k) => localStorage.getItem(k), chiave)
 
-/** Il nuovo (e unico) aspetto: cielo `main::before` con la sfumatura, nessun interruttore, nessun `data-look`. */
+/** Il nuovo (e unico) aspetto: cielo `main::before` con la sfumatura, nessun `data-look`, solo i 2 radio del tema (#96). */
 async function verificaAspetto(page: import('@playwright/test').Page): Promise<void> {
   const m = await page.evaluate(() => ({
     cielo: getComputedStyle(document.querySelector('main')!, '::before').backgroundImage,
@@ -21,7 +21,7 @@ async function verificaAspetto(page: import('@playwright/test').Page): Promise<v
   }))
   expect(m.cielo).toContain('linear-gradient')
   expect(m.dataLook).toBeNull()
-  expect(m.radio).toBe(0)
+  expect(m.radio).toBe(2) // interruttore del tema, nessun radio dell'aspetto
   await expect(page.getByRole('group', { name: 'Aspetto della pagina' })).toHaveCount(0)
 }
 

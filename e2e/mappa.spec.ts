@@ -59,8 +59,10 @@ test('Tab raggiunge la mappa e i suoi pulsanti prima dei campi; le frecce non ca
   await avvio(page, pvgis)
   await expect(mappa(page)).toBeVisible()
   await page.locator('body').click({ position: { x: 1, y: 1 } })
-  // Prima della mappa stanno i due comandi a forma di angolo della scena (#94: l'interruttore dell'aspetto
-  // non esiste più): per ciascuno lo slider e il suo campo numerico, quattro arresti di Tab.
+  // Prima della mappa stanno l'interruttore del tema (#96, un solo arresto) e i due comandi a forma di
+  // angolo della scena: per ciascuno lo slider e il suo campo numerico, quattro arresti di Tab.
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('radio', { name: 'Chiaro' })).toBeFocused()
   for (const e of [ETICHETTE.inclinazione, ETICHETTE.azimut]) {
     await page.keyboard.press('Tab')
     await expect(slider(page, e)).toBeFocused()
