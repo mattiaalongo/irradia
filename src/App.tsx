@@ -19,7 +19,7 @@ import ThemeSwitch from './ui/ThemeSwitch'
 import StickyTotal, { type StickyTotalState } from './ui/StickyTotal'
 import { describeTmyError } from './ui/errorMessage'
 import { cardinalDirection, formatKwp, formatNumber } from './ui/format'
-import { KWP_MAX_DECIMALS } from './ui/parseInput'
+import { KWP_MAX_DECIMALS, kwpToWp } from './ui/parseInput'
 import { AREA_MAX_LAT, AREA_MAX_LON, AREA_MIN_LAT, AREA_MIN_LON } from './ui/mapArea'
 import { PVGIS_LINK_LABEL, PVGIS_URL, shadingNote, SOURCE_AFTER_LINK, SOURCE_BEFORE_LINK } from './ui/sourceNote'
 import { getBrowserThemeStore } from './ui/theme'
@@ -136,7 +136,7 @@ export default function App() {
       <>
         {/* Il campo lavora in kWp (valore = watt / 1000); lo stato resta in watt interi. */}
         <NumberSlider label="Potenza totale dell'impianto" unit="kWp" value={power.totalWp / 1000}
-          onChange={(kwp) => setPower((p) => setTotal(p, Math.round(kwp * 1000)))}
+          onChange={(kwp) => setPower((p) => setTotal(p, kwpToWp(kwp)))}
           min={TOTAL_MIN_WP / 1000} max={TOTAL_MAX_WP / 1000} step={TOTAL_STEP_WP / 1000}
           format={() => formatKwp(power.totalWp)} maxDecimals={KWP_MAX_DECIMALS}
           hint={() => 'Somma della potenza di tutti i pannelli'} />
@@ -153,11 +153,17 @@ export default function App() {
             <NumberSlider label="Potenza di un pannello" unit="Wp" value={power.panelPowerWp}
               onChange={(w) => setPower((p) => setPanelPower(p, w))}
               min={PANEL_POWER_MIN_WP} max={PANEL_POWER_MAX_WP} step={PANEL_POWER_STEP_WP} />
-            <p className="help advanced-note">
-              {panelsShown(power)
-                ? `Potenza totale: ${power.panelCount} × ${formatNumber(power.panelPowerWp)} Wp = ${formatKwp(power.totalWp)} kWp.`
-                : 'Ora il calcolo usa la potenza totale scelta sopra. Se cambi il numero o la potenza dei pannelli, la potenza totale diventa numero × potenza.'}
-            </p>
+            {/* Le due note stanno nella stessa cella: l'altezza è sempre quella della più lunga, a ogni larghezza, e
+                niente sotto si sposta. La nota non attiva è `visibility: hidden` (e `aria-hidden`): Ctrl+F e
+                lettori di schermo non la vedono. */}
+            <div className="advanced-note">
+              <p className="help" data-inactive={panelsShown(power) ? undefined : 'true'} aria-hidden={!panelsShown(power)}>
+                {`Potenza totale: ${power.panelCount} × ${formatNumber(power.panelPowerWp)} Wp = ${formatKwp(power.totalWp)} kWp.`}
+              </p>
+              <p className="help" data-inactive={panelsShown(power) ? 'true' : undefined} aria-hidden={panelsShown(power)}>
+                Ora il calcolo usa la potenza totale scelta sopra. Se cambi il numero o la potenza dei pannelli, la potenza totale diventa numero × potenza.
+              </p>
+            </div>
           </fieldset>
         </details>
       </>

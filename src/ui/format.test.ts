@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cardinalDirection, formatKwp, formatNumber } from './format'
-import { parseDecimal, parseKwpAsWp, tooManyDecimalsMessage, validationMessage } from './parseInput'
+import { parseDecimal, kwpToWp, tooManyDecimalsMessage, validationMessage } from './parseInput'
 
 describe('cardinalDirection (azimut da Nord in senso orario, convenzione del motore)', () => {
   it('riconosce le otto direzioni principali', () => {
@@ -88,14 +88,12 @@ describe('cifre decimali massime (issue #98)', () => {
     expect(validationMessage('0,05', 0.1, 35, false, 3)).toBe('Il valore deve essere tra 0,1 e 35')
   })
 
-  it('parseKwpAsWp: testo in kWp → watt interi', () => {
-    expect(parseKwpAsWp('4,3')).toBe(4300)
-    expect(parseKwpAsWp('3,045')).toBe(3045)
-    expect(parseKwpAsWp(' 8.6 ')).toBe(8600)
-    expect(parseKwpAsWp('0,1')).toBe(100)
-    expect(parseKwpAsWp('4,3000')).toBe(4300)
-    expect(parseKwpAsWp('4,3001')).toBeNull()
-    expect(parseKwpAsWp('abc')).toBeNull()
-    expect(parseKwpAsWp('')).toBeNull()
+  it('kwpToWp: kWp emessi dal campo o dallo slider → watt interi', () => {
+    expect(kwpToWp(parseDecimal('4,3')!)).toBe(4300)
+    expect(kwpToWp(parseDecimal('3,045')!)).toBe(3045)
+    expect(kwpToWp(parseDecimal(' 8.6 ')!)).toBe(8600)
+    expect(kwpToWp(0.1)).toBe(100)
+    expect(kwpToWp(0.30000000000000004)).toBe(300)
+    expect(validationMessage('4,3001', 0.1, 35, false, 3)).toBe('Usa al massimo 3 cifre decimali')
   })
 })

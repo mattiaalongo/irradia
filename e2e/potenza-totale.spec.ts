@@ -132,4 +132,28 @@ test.describe('potenza totale e opzioni avanzate', () => {
       expect(m[0]).toBeLessThanOrEqual(m[1])
     })
   }
+
+  for (const larghezza of [360, 390, 412, 1280]) {
+    test(`${larghezza} px: cambiare la nota delle opzioni avanzate non sposta nulla sotto, e la nota non attiva non si trova`, async ({ page, pvgis }) => {
+      await page.setViewportSize({ width: larghezza, height: 900 })
+      await orologioFermo(page)
+      await avvio(page, pvgis)
+      await apriAvanzate(page)
+      const misura = () => page.evaluate(() => ({
+        alto: document.documentElement.scrollHeight,
+        grafico: document.querySelector('.chartsheet')!.getBoundingClientRect().top + window.scrollY,
+        piede: document.querySelector('footer')!.getBoundingClientRect().top + window.scrollY,
+      }))
+      const base = await misura()
+      await expect(page.getByText(NOTA_TOTALE)).toBeVisible()
+      await expect(page.getByText(NOTA_PANNELLI(10, 430, '4,30'))).toBeHidden()
+      await campo(page, ETICHETTE.pannelli).fill('9')
+      await expect(page.getByText(NOTA_PANNELLI(9, 430, '3,87'))).toBeVisible()
+      await expect(page.getByText(NOTA_TOTALE)).toBeHidden()
+      const ora = await misura()
+      expect(Math.abs(ora.alto - base.alto)).toBeLessThanOrEqual(0.5)
+      expect(Math.abs(ora.grafico - base.grafico)).toBeLessThanOrEqual(0.5)
+      expect(Math.abs(ora.piede - base.piede)).toBeLessThanOrEqual(0.5)
+    })
+  }
 })

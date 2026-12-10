@@ -59,13 +59,11 @@ export function validationMessage(
 export const KWP_MAX_DECIMALS = 3
 
 /**
- * Testo in kWp («4,3», «3,045») → watt interi (4300, 3045), oppure `null` se non è un numero o ha
- * più di `KWP_MAX_DECIMALS` cifre decimali significative. Con al massimo 3 decimali `x · 1000` dista
- * dall'intero giusto solo per l'arrotondamento dei double, che `Math.round` toglie (provato in modo
- * esaustivo su 100-35 000 W in `systemPower.test.ts`). L'intervallo lo controlla `validationMessage`.
+ * kWp (il numero emesso dal campo o dallo slider, al massimo 3 decimali) → watt interi. È l'unica
+ * conversione usata dall'App: `x · 1000` dista dall'intero giusto solo per l'arrotondamento dei
+ * double, che `Math.round` toglie (provato in modo esaustivo su 100-35 000 W in `systemPower.test.ts`,
+ * sia dal testo scritto sia dai passi dello slider). L'intervallo lo controlla `validationMessage`.
  */
-export function parseKwpAsWp(text: string): number | null {
-  const n = parseDecimal(text)
-  if (n === null || writtenDecimals(text) > KWP_MAX_DECIMALS) return null
-  return Math.round(n * 1000)
+export function kwpToWp(kwp: number): number {
+  return Math.round(kwp * 1000)
 }

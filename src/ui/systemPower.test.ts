@@ -3,7 +3,7 @@ import tmyRaw from '../engine/__fixtures__/pvgis-tmy-roma.json'
 import { parsePvgisTmy } from '../engine/pvgisTmy'
 import { simulateYear } from '../engine/simulate'
 import { formatKwp } from './format'
-import { parseKwpAsWp, validationMessage } from './parseInput'
+import { kwpToWp, parseDecimal, validationMessage } from './parseInput'
 import {
   DEFAULT_SYSTEM_POWER,
   PANEL_COUNT_MAX,
@@ -57,11 +57,11 @@ describe('systemPower: valori e limiti', () => {
 })
 
 describe('kWp ↔ W: andata e ritorno esaustivi (100-35 000 W)', () => {
-  it('parseKwpAsWp(formatKwp(w)) === w e il testo col punto è lo stesso double di w / 1000', () => {
+  it('kwpToWp(parseDecimal(formatKwp(w))) === w e il testo col punto è lo stesso double di w / 1000', () => {
     let checked = 0
     for (let w = TOTAL_MIN_WP; w <= TOTAL_MAX_WP; w++) {
       const text = formatKwp(w)
-      if (parseKwpAsWp(text) !== w) throw new Error(`andata e ritorno fallita per ${w} W («${text}»)`)
+      if (kwpToWp(parseDecimal(text)!) !== w) throw new Error(`andata e ritorno fallita per ${w} W («${text}»)`)
       if (Number(text.replace(',', '.')) !== w / 1000) throw new Error(`double diverso per ${w} W («${text}»)`)
       if (validationMessage(text, TOTAL_MIN_WP / 1000, TOTAL_MAX_WP / 1000, false, 3) !== null) {
         throw new Error(`testo rifiutato dal campo per ${w} W («${text}»)`)
@@ -69,6 +69,14 @@ describe('kWp ↔ W: andata e ritorno esaustivi (100-35 000 W)', () => {
       checked++
     }
     expect(checked).toBe(34_901)
+  })
+
+  it('i passi dello slider (0,1 kWp, anche con l\'errore dei double) tornano ai watt esatti', () => {
+    for (let k = 1; k <= 350; k++) {
+      for (const kwp of [k / 10, Number((k * 0.1).toPrecision(17)), k * 0.1]) {
+        if (kwpToWp(kwp) !== k * 100) throw new Error(`passo ${k}: ${kwp}`)
+      }
+    }
   })
 })
 
