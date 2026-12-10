@@ -57,21 +57,9 @@ export interface FontLicence {
 
 /**
  * File dei caratteri → famiglia e file di licenza in `licenses/` (stessa tabella di
- * `THIRD_PARTY_NOTICES.md`). Barlow Semi Condensed usa il testo di Barlow: è identico bit per bit
- * a `ofl/barlowsemicondensed/OFL.txt` di `google/fonts` (verificato il 17/11/2026, vedi
  * `THIRD_PARTY_NOTICES.md`). Un carattere nuovo va aggiunto qui, altrimenti la build fallisce.
  */
 export const FONT_SOURCES: readonly { family: string; files: readonly string[]; licenceFile: string }[] = [
-  {
-    family: 'Barlow',
-    files: ['barlow-latin-400-normal.woff2', 'barlow-latin-600-normal.woff2'],
-    licenceFile: 'licenses/OFL-Barlow.txt',
-  },
-  {
-    family: 'Barlow Semi Condensed',
-    files: ['barlow-semi-condensed-latin-600-normal.woff2'],
-    licenceFile: 'licenses/OFL-Barlow.txt',
-  },
   {
     family: 'Figtree',
     files: ['figtree-latin-wght-normal.woff2'],

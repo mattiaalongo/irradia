@@ -1,0 +1,59 @@
+/*
+ * Palette e carattere dell'aspetto unico «Giornata di sole» (#94, #97): UNICA fonte dei colori e
+ * del carattere, importata con @import in testa a `src/index.css` (app) e `src/pages/document.css`
+ * (pagine documento). Chiaro su :root, scuro nell'UNICO blocco `@media (prefers-color-scheme: dark)`
+ * di tutto `src/`. Per il tema scelto dall'utente (#96) si tocca solo questo file: le pagine
+ * documento non hanno script e seguono il tema del sistema, quindi i selettori devono valere anche
+ * senza alcun attributo sull'elemento radice.
+ * Contrasti (WCAG 2.x) misurati sui colori calcolati dal browser: vedi e2e/aspetto.spec.ts.
+ */
+
+/* Caratteri: Figtree variabile (licenza OFL-1.1), sottoinsieme latin, file locale. */
+@font-face { font-family: 'Figtree'; font-weight: 300 900; font-style: normal; font-display: swap; src: url('./assets/fonts/figtree-latin-wght-normal.woff2') format('woff2'); }
+
+:root {
+  color-scheme: light dark;
+  --font: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-num: var(--font);
+
+  --sky-top: #b7d8f4; --sky-bot: #e7f3fc;
+  --paper: #f5f9fd;           /* fondo della pagina */
+  --sheet: #ffffff;           /* fondo di etichette, mozzi, controlli */
+  --face: #ffffff;            /* campi */
+  --ink: #0e2a4a;             /* testo e strumenti */
+  --ink2: #40566f;            /* testo secondario */
+  --line: #5a7391;            /* bordo dei campi */
+  --hair: #c3d4e6;            /* filetti decorativi */
+  --track: #52698a;           /* parte vuota di archi e slider */
+  --signal: #ffc83d;          /* giallo-sole: solo ciò che si tocca */
+  --thumb-edge: #0e2a4a;
+  --error: #b3261e;
+  --bar: #2a62b8;             /* barre, parte piena di archi e slider */
+  --link: #1c4a8a;
+  /* Disegno del pannello */
+  --cell: #173f78; --cell-line: #6f98d2; --edge: #0e2a4a;
+  --ground: #d6e5c9; --ground-edge: #5f7a4f;
+  /* Targa (barra fissa del telefono, descrizione al passaggio sul grafico) */
+  --plate: #0e2a4a; --plate-ink: #ffffff; --plate-mute: #c3d4ea; --plate-error: #ffb4a8;
+  --tooltip-bg: var(--plate); --tooltip-ink: var(--plate-ink);
+  --scene-error: #9c1c14;     /* errore sul cielo (--error sul cielo scenderebbe a 4,4:1) */
+  /* Anello di focus: ≥ 8,8:1 su tutti i fondi; WCAG 1.4.11 chiede ≥ 3:1 */
+  --focus-ring: #0e2a4a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sky-top: #0a1738; --sky-bot: #27488a;
+    --paper: #0b1530; --sheet: #142447; --face: #142447;
+    --ink: #eaf1fb; --ink2: #a9bcd8;
+    --line: #7a93b8; --hair: #2b4072; --track: #8aa2c6;
+    --signal: #ffd25a; --thumb-edge: #0b1530;
+    --error: #ff9a90;
+    --bar: #7db4f2; --link: #a9c9f2;
+    --cell: #3b73c4; --cell-line: #a9c9f2; --edge: #eaf1fb;
+    --ground: #1c3a46; --ground-edge: #9ec6a6;
+    --plate: #1b3470; --plate-ink: #eaf1fb; --plate-mute: #bdd0ee; --plate-error: #ffb4a8;
+    --scene-error: #ffb4a8;
+    --focus-ring: #ffffff;
+  }
+}
