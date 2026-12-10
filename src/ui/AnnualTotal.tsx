@@ -1,5 +1,6 @@
 import { useId } from 'react'
-import { formatNumber } from './format'
+import { formatKwp, formatNumber } from './format'
+import { panelsShown, type SystemPowerState } from './systemPower'
 
 /** Nota sul confronto con il sito PVGIS: l'anno tipo non è la media di tutti gli anni. */
 export const ANNUAL_NOTE =
@@ -9,13 +10,12 @@ export const ANNUAL_NOTE =
 
 interface Props {
   annualKwh: number
-  peakPowerKwp: number
-  panelCount: number
-  panelPowerWp: number
+  /** Potenza usata dal calcolo (la stessa del risultato mostrato): il dettaglio dei pannelli compare solo se il totale viene da numero × potenza. */
+  power: SystemPowerState
 }
 
 /** Totale annuo con la nota che ne spiega il significato, collegata per le tecnologie assistive. */
-export default function AnnualTotal({ annualKwh, peakPowerKwp, panelCount, panelPowerWp }: Props) {
+export default function AnnualTotal({ annualKwh, power }: Props) {
   const id = useId()
   const labelId = `${id}-label`
   const noteId = `${id}-note`
@@ -29,7 +29,8 @@ export default function AnnualTotal({ annualKwh, peakPowerKwp, panelCount, panel
           {formatNumber(annualKwh)} <span className="hero-unit">kWh</span>
         </p>
         <p className="hero-detail">
-          Impianto da {formatNumber(peakPowerKwp, 2)} kWp ({panelCount} × {panelPowerWp} Wp)
+          Impianto da {formatKwp(power.totalWp)} kWp
+          {panelsShown(power) && ` (${power.panelCount} × ${formatNumber(power.panelPowerWp)} Wp)`}
         </p>
       </div>
       <p className="hero-note" id={noteId}>{ANNUAL_NOTE}</p>

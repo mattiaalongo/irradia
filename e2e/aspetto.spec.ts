@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
-import { DEBOUNCE_MS, MILANO, avvio, contrasto, impostaPosizione, orologioFermo, totale } from './helpers'
+import { DEBOUNCE_MS, MILANO, avvio, contrasto, impostaPosizione, orologioFermo, totale, apriAvanzate } from './helpers'
 
 // Prove dell'unico aspetto «Giornata di sole» (#56 parte 2, #94): ordine della pagina e di Tab, anelli di
 // focus, comandi circolari, caratteri, scorrimento orizzontale, barra fissa, grafico, preferenze di sistema.
@@ -50,7 +50,7 @@ test('ordine della pagina e due cornici «non aggiornato» con la stessa etichet
   expect(ordine.every((p) => p >= 0)).toBe(true)
   expect([...ordine].sort((a, b) => a - b)).toEqual(ordine)
   await expect(page.getByRole('heading', { name: 'Parametri', exact: true })).toBeVisible()
-  await expect(page.getByRole('group', { name: 'Numero, potenza e perdite' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Impianto' })).toBeVisible()
 
   await impostaPosizione(page, MILANO.lat, MILANO.lon)
   await expect(page.getByText('Valori della posizione precedente')).toHaveCount(2)
@@ -117,7 +117,7 @@ test.describe('ordine di Tab', () => {
     await expect(page.getByRole('group', { name: 'Aspetto della pagina' })).toHaveCount(0)
 
     const indice = (percorso: string[], parte: RegExp) => percorso.findIndex((s) => parte.test(s))
-    const ordine = [/Inclinazione \(slider\)/, /Orientamento \(azimut da Nord\) \(slider\)/, /Ingrandisci|Riduci|div:.*mappa/i, /Latitudine/, /Longitudine/, /Numero di pannelli/, /Potenza di un pannello/, /Perdite di sistema/]
+    const ordine = [/Inclinazione \(slider\)/, /Orientamento \(azimut da Nord\) \(slider\)/, /Ingrandisci|Riduci|div:.*mappa/i, /Latitudine/, /Longitudine/, /Potenza totale dell'impianto/, /Perdite di sistema/, /summary:Opzioni avanzate/]
     const pos = ordine.map((re) => indice(b, re))
     expect(pos.every((p) => p >= 0), `Tab: ${JSON.stringify(pos)}`).toBe(true)
     // Subito dopo l'interruttore viene il comando dell'inclinazione; i comandi stanno prima della mappa, la
@@ -125,11 +125,29 @@ test.describe('ordine di Tab', () => {
     expect(pos[0]).toBe(1)
     expect([...pos].sort((x, y) => x - y)).toEqual(pos)
     const iChart = indice(b, /g:Gennaio|Gennaio/)
-    const iSommario = indice(b, /summary:/)
+    const iSommario = indice(b, /summary:(?!Opzioni)/)
     expect(iChart).toBeGreaterThan(pos[pos.length - 1])
     expect(iSommario).toBeGreaterThan(iChart)
     // Nessuno stop duplicato nel giro (nessuna trappola).
     expect(new Set(b).size).toBe(b.length)
+    // Area «Opzioni avanzate» chiusa: i campi dei pannelli non sono raggiungibili con Tab.
+    expect(b.filter((x) => /Numero di pannelli|Potenza di un pannello/.test(x))).toEqual([])
+  })
+
+  test('con «Opzioni avanzate» aperte: sommario → numero (campo, slider) → potenza (campo, slider) → grafico', async ({ page, pvgis }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await orologioFermo(page)
+    await avvio(page, pvgis)
+    await apriAvanzate(page)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    const b = (await percorsoTab(page, 50)).filter((x) => x !== 'BODY')
+    const i = (re: RegExp) => b.findIndex((s) => re.test(s))
+    const sommario = i(/summary:Opzioni avanzate/)
+    const posizioni = [sommario, i(/Numero di pannelli$/), i(/Numero di pannelli \(slider\)/), i(/Potenza di un pannello$/), i(/Potenza di un pannello \(slider\)/), i(/Gennaio/)]
+    expect(posizioni.every((p) => p >= 0), `Tab: ${JSON.stringify(b)}`).toBe(true)
+    expect([...posizioni].sort((x, y) => x - y)).toEqual(posizioni)
+    expect(posizioni[1]).toBe(sommario + 1) // nessuna sosta in più fra sommario e primo campo
+    expect(i(/Perdite di sistema$/)).toBeLessThan(sommario)
   })
 })
 
@@ -457,8 +475,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await expect(page.getByRole('alert')).toBeVisible()
         expect(await sporgenze(page), 'errore lungo').toEqual([])
         // Valori estremi nei campi e nei comandi.
+        await apriAvanzate(page)
         await page.getByLabel('Numero di pannelli', { exact: true }).fill('50')
         await page.getByLabel('Potenza di un pannello', { exact: true }).fill('700')
+        await page.getByLabel("Potenza totale dell'impianto", { exact: true }).fill('35')
         await page.getByLabel('Inclinazione', { exact: true }).fill('90')
         await page.getByLabel('Orientamento (azimut da Nord)', { exact: true }).fill('359')
         expect(await sporgenze(page), 'valori estremi').toEqual([])

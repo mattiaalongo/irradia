@@ -2,7 +2,7 @@ import { parsePvgisTmy } from '../src/engine/pvgisTmy'
 import { simulateYear } from '../src/engine/simulate'
 import { formatNumber } from '../src/ui/format'
 import { FIXTURE_BODIES, expect, test } from './fixtures'
-import { DEBOUNCE_MS, ETICHETTE, avvio, campo, impostaPosizione, orologioFermo, totale } from './helpers'
+import { apriAvanzate, avvio, campo, DEBOUNCE_MS, ETICHETTE, impostaPosizione, orologioFermo, totale } from './helpers'
 
 // Issue #28: PVGIS a volte dà un vento negativo vicino ai cambi di mese. Dentro la finestra di
 // 8 ore il parser lo porta a 0 (Livorno); fuori resta un errore visibile.
@@ -12,6 +12,7 @@ const LIVORNO = { lat: '43,5485', lon: '10,3106' }
 test('Livorno (vento negativo il 1/8 alle 6-7 UTC): risultato mostrato, nessun errore', async ({ page, pvgis }) => {
   await orologioFermo(page)
   await avvio(page, pvgis)
+  await apriAvanzate(page)
   await campo(page, ETICHETTE.pannelli).fill('20')
   await campo(page, ETICHETTE.potenza).fill('430')
   await campo(page, ETICHETTE.inclinazione).fill('35')

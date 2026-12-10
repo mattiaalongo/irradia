@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { MONTH_NAMES } from '../src/ui/format'
-import { DEBOUNCE_MS, ETICHETTE, avvio, campo, contrasto, orologioFermo, sincronizza, slider, totale } from './helpers'
+import { DEBOUNCE_MS, ETICHETTE, avvio, campo, contrasto, orologioFermo, sincronizza, slider, totale, apriAvanzate } from './helpers'
 
 /** Anello di focus della barra a fuoco: colore, spessore, contrasto e distanza dalla barra (#20). */
 async function verificaAnello(barra: Locator, nome: string): Promise<void> {
@@ -68,6 +68,11 @@ const casi: Caso[] = [
   { titolo: 'latitudine "41,5.2" (virgola e punto)', etichetta: ETICHETTE.lat, testo: '41,5.2', messaggio: MSG_NUMERO, dopoBlur: LAT_OK },
   { titolo: 'longitudine -25,1 (sotto il minimo -25)', etichetta: ETICHETTE.lon, testo: '-25,1', messaggio: 'Il valore deve essere tra -25 e 45', dopoBlur: '12,4964' },
   { titolo: 'longitudine 45,1 (sopra il massimo 45)', etichetta: ETICHETTE.lon, testo: '45,1', messaggio: 'Il valore deve essere tra -25 e 45', dopoBlur: '12,4964' },
+  { titolo: 'potenza totale 0,09 (minimo 0,1)', etichetta: ETICHETTE.totale, testo: '0,09', messaggio: 'Il valore deve essere tra 0,1 e 35', dopoBlur: '4,30' },
+  { titolo: 'potenza totale 35,1 (massimo 35)', etichetta: ETICHETTE.totale, testo: '35,1', messaggio: 'Il valore deve essere tra 0,1 e 35', dopoBlur: '4,30' },
+  { titolo: 'potenza totale 4,3001 (quattro decimali)', etichetta: ETICHETTE.totale, testo: '4,3001', messaggio: 'Usa al massimo 3 cifre decimali', dopoBlur: '4,30' },
+  { titolo: 'potenza totale "abc"', etichetta: ETICHETTE.totale, testo: 'abc', messaggio: MSG_NUMERO, dopoBlur: '4,30' },
+  { titolo: 'potenza totale vuota', etichetta: ETICHETTE.totale, testo: '', messaggio: MSG_NUMERO, dopoBlur: '4,30' },
   { titolo: 'pannelli "2,5" (non intero)', etichetta: ETICHETTE.pannelli, testo: '2,5', messaggio: MSG_INTERO, dopoBlur: '10' },
   { titolo: 'pannelli 0 (sotto il minimo 1)', etichetta: ETICHETTE.pannelli, testo: '0', messaggio: 'Il valore deve essere tra 1 e 50', dopoBlur: '10' },
   { titolo: 'pannelli 51 (sopra il massimo 50)', etichetta: ETICHETTE.pannelli, testo: '51', messaggio: 'Il valore deve essere tra 1 e 50', dopoBlur: '10' },
@@ -87,6 +92,7 @@ test.describe('valori non validi', () => {
     test(`${c.titolo}: messaggio, aria-invalid, nessuna richiesta, ultimo valore valido all'uscita`, async ({ page, pvgis }) => {
       await orologioFermo(page)
       await avvio(page, pvgis)
+      if (c.etichetta === ETICHETTE.pannelli || c.etichetta === ETICHETTE.potenza) await apriAvanzate(page)
       const prima = pvgis.count
       const risultatoPrima = await totale(page).innerText()
 
@@ -146,8 +152,9 @@ test.describe('input malevoli', () => {
     test(`testo ostile (${testo.slice(0, 30)}${testo.length > 30 ? '…' : ''}) nei campi: solo "Inserisci un numero", nessuna esecuzione`, async ({ page, pvgis }) => {
       await orologioFermo(page)
       await avvio(page, pvgis)
+      await apriAvanzate(page)
       const prima = pvgis.count
-      for (const etichetta of [ETICHETTE.lat, ETICHETTE.pannelli, ETICHETTE.perdite]) {
+      for (const etichetta of [ETICHETTE.lat, ETICHETTE.totale, ETICHETTE.pannelli, ETICHETTE.perdite]) {
         const input = campo(page, etichetta)
         await input.fill(testo)
         await expect(page.getByRole('alert')).toHaveText(MSG_NUMERO)
@@ -177,6 +184,11 @@ test.describe('valori validi', () => {
     ['inclinazione 90', ETICHETTE.inclinazione, '90'],
     ['azimut 0', ETICHETTE.azimut, '0'],
     ['azimut 359', ETICHETTE.azimut, '359'],
+    ['potenza totale minima 0,1', ETICHETTE.totale, '0,1'],
+    ['potenza totale massima 35', ETICHETTE.totale, '35'],
+    ['potenza totale con 3 decimali 3,045', ETICHETTE.totale, '3,045'],
+    ['potenza totale con punto 7.5', ETICHETTE.totale, '7.5'],
+    ['potenza totale con zeri finali 4,3000', ETICHETTE.totale, '4,3000'],
     ['1 pannello', ETICHETTE.pannelli, '1'],
     ['50 pannelli', ETICHETTE.pannelli, '50'],
     ['potenza 100', ETICHETTE.potenza, '100'],
@@ -189,6 +201,7 @@ test.describe('valori validi', () => {
     test(`${titolo} ("${testo}") è accettato: nessun errore e nessun NaN`, async ({ page, pvgis }) => {
       await orologioFermo(page)
       await avvio(page, pvgis)
+      if (etichetta === ETICHETTE.pannelli || etichetta === ETICHETTE.potenza) await apriAvanzate(page)
       const input = campo(page, etichetta)
       await input.fill(testo)
       await expect(input).toHaveAttribute('aria-invalid', 'false')
@@ -208,12 +221,16 @@ test.describe('tastiera', () => {
     // Nel DOM (#56, #94): prima i comandi circolari della scena (lo slider precede il campo), poi la mappa,
     // poi latitudine e longitudine (solo campo), poi gli altri parametri (il campo precede lo slider).
     const MAPPA = 'mappa'
-    const ordine: (Locator | typeof MAPPA)[] = [
+    const SOMMARIO = 'sommario'
+    const ordine: (Locator | typeof MAPPA | typeof SOMMARIO)[] = [
       slider(page, ETICHETTE.inclinazione), campo(page, ETICHETTE.inclinazione),
       slider(page, ETICHETTE.azimut), campo(page, ETICHETTE.azimut),
       MAPPA,
       campo(page, ETICHETTE.lat), campo(page, ETICHETTE.lon),
-      ...[ETICHETTE.pannelli, ETICHETTE.potenza, ETICHETTE.perdite].flatMap((e) => [campo(page, e), slider(page, e)]),
+      ...[ETICHETTE.totale, ETICHETTE.perdite].flatMap((e) => [campo(page, e), slider(page, e)]),
+      // Area «Opzioni avanzate» (si apre sotto): sommario, poi i due parametri dei pannelli.
+      SOMMARIO,
+      ...[ETICHETTE.pannelli, ETICHETTE.potenza].flatMap((e) => [campo(page, e), slider(page, e)]),
     ]
 
     // La mappa (contenitore, due pulsanti di zoom, due link all'attribuzione) sta fra i comandi e i campi:
@@ -227,6 +244,14 @@ test.describe('tastiera', () => {
     for (const controllo of ordine) {
       if (controllo === MAPPA) {
         await attribuzione.focus()
+        continue
+      }
+      if (controllo === SOMMARIO) {
+        // Il sommario si apre da tastiera (Invio): solo allora i due parametri dei pannelli entrano nel giro.
+        await page.keyboard.press('Tab')
+        await expect(page.locator('details.advanced > summary')).toBeFocused()
+        await page.keyboard.press('Enter')
+        await expect(page.locator('details.advanced')).toHaveAttribute('open', '')
         continue
       }
       await page.keyboard.press('Tab')

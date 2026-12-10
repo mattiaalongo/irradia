@@ -13,8 +13,8 @@ weather data. No AI and no opaque statistical model is used in the calculation.
 ## What it does
 
 Pick a location on the map (or type the coordinates). Set the panels' tilt and
-orientation with angle-shaped dials. Choose the number of panels, their power and
-the system losses. The app shows the estimated **annual energy (kWh)** and a
+orientation with angle-shaped dials. Enter the total power of the system in kWp (or,
+under advanced options, the number of panels and their power) and the system losses. The app shows the estimated **annual energy (kWh)** and a
 **month-by-month chart**, and updates instantly as you move a control.
 
 Weather data come from **PVGIS** (European Commission, Joint Research Centre). The

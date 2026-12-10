@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test, type PvgisMock } from './fixtures'
 import {
-  DEBOUNCE_MS, ETICHETTE, MILANO, ROMA, avvio, campo, contrasto, impostaPosizione, orologioFermo, sincronizza, slider, totale,
+  DEBOUNCE_MS, ETICHETTE, MILANO, ROMA, avvio, campo, contrasto, impostaPosizione, orologioFermo, sincronizza, slider, totale, apriAvanzate,
 } from './helpers'
 
 // Comportamento di rete dell'app: attesa prima del download, numero di richieste, errori.
@@ -64,12 +64,17 @@ test.describe('attesa prima del download', () => {
     await avvio(page, pvgis)
     const prima = pvgis.count
 
+    await apriAvanzate(page)
     await campo(page, ETICHETTE.pannelli).fill('20')
     await expect(totale(page)).toContainText('Impianto da 8,60 kWp (20 × 430 Wp)')
     await campo(page, ETICHETTE.potenza).fill('450')
     await expect(totale(page)).toContainText('Impianto da 9,00 kWp (20 × 450 Wp)')
     await slider(page, ETICHETTE.potenza).fill('500')
     await expect(totale(page)).toContainText('Impianto da 10,00 kWp (20 × 500 Wp)')
+    // Il totale scritto nel campo (strada del totale): niente richieste nemmeno da qui, e niente «(n × p Wp)».
+    await campo(page, ETICHETTE.totale).fill('6')
+    await expect(totale(page)).toContainText('Impianto da 6,00 kWp')
+    await expect(totale(page)).not.toContainText('×')
 
     await page.clock.runFor(10_000)
     await sincronizza(page)
@@ -167,7 +172,7 @@ test.describe('errori di PVGIS', () => {
     expect(testo).toMatch(MSG)
     expect(testo).toMatch(/x\u2026(\s|$)/)
     expect(testo).not.toContain('x'.repeat(301))
-    await expect(campo(page, ETICHETTE.pannelli)).toBeEditable()
+    await expect(campo(page, ETICHETTE.totale)).toBeEditable()
   })
 
   test('JSON valido ma con struttura sbagliata (es. unità cambiate) → avviso, nessun NaN', async ({ page, pvgis }) => {
@@ -222,19 +227,24 @@ test.describe('errori di PVGIS', () => {
   test('riepilogo kWp coerente durante l\'errore (issue #15)', async ({ page, pvgis, consoleGuard }) => {
     consoleGuard.allow(/Failed to load resource/)
     await milanoConScenario(page, pvgis)
-    await expect(totale(page)).toContainText('Impianto da 4,30 kWp (10 × 430 Wp)')
+    await expect(totale(page)).toContainText('Impianto da 4,30 kWp')
 
     pvgis.fail(400, 'Location over the sea')
     await impostaPosizione(page, MILANO.lat, MILANO.lon)
     await page.clock.runFor(DEBOUNCE_MS)
     await expect(page.getByRole('alert')).toBeVisible()
 
+    await apriAvanzate(page)
     await campo(page, ETICHETTE.potenza).fill('435')
     await expect(totale(page)).toContainText('Impianto da 4,35 kWp (10 × 435 Wp)')
     await slider(page, ETICHETTE.potenza).fill('500')
     await expect(totale(page)).toContainText('Impianto da 5,00 kWp (10 × 500 Wp)')
     await campo(page, ETICHETTE.pannelli).fill('20')
     await expect(totale(page)).toContainText('Impianto da 10,00 kWp (20 × 500 Wp)')
+    // E con il totale scelto sopra: kWp nuovi, nessuna parentesi.
+    await campo(page, ETICHETTE.totale).fill('3,045')
+    await expect(totale(page)).toContainText('Impianto da 3,045 kWp')
+    await expect(totale(page)).not.toContainText('×')
   })
 })
 
@@ -303,9 +313,15 @@ test.describe('riepilogo dell\'impianto coerente in ogni istante (issue #15)', (
     return page.evaluate(() => (window as unknown as { __riepiloghi: string[] }).__riepiloghi)
   }
 
+  // Senza parentesi sono ammessi solo il riepilogo iniziale (4,30) e quello del totale scelto nella prova (6,00).
+  const SENZA_PANNELLI = 'Impianto da 6,00 kWp'
+  const INIZIALE = 'Impianto da 4,30 kWp' // all'avvio vale il totale, senza pannelli
+
   function incoerenti(testi: string[]): string[] {
     return testi.filter((t) => {
-      const m = /Impianto da ([\d.]+,\d{2}) kWp \((\d+) × (\d+) Wp\)/.exec(t.replace(/\s+/g, ' '))
+      const normale = t.replace(/\s+/g, ' ')
+      if (!normale.includes('(')) return normale !== SENZA_PANNELLI && normale !== INIZIALE
+      const m = /Impianto da ([\d.]+,\d{2}) kWp \((\d+) × (\d+) Wp\)/.exec(normale)
       if (!m) return true
       const kwp = Number(m[1].replace(/\./g, '').replace(',', '.'))
       return kwp.toFixed(2) !== ((Number(m[2]) * Number(m[3])) / 1000).toFixed(2)
@@ -317,7 +333,7 @@ test.describe('riepilogo dell\'impianto coerente in ogni istante (issue #15)', (
       if (inErrore) consoleGuard.allow(/Failed to load resource/)
       await orologioFermo(page)
       await avvio(page, pvgis)
-      await expect(totale(page)).toContainText('Impianto da 4,30 kWp (10 × 430 Wp)')
+      await expect(totale(page)).toContainText('Impianto da 4,30 kWp')
       if (inErrore) {
         pvgis.fail(400, 'Location over the sea')
         await impostaPosizione(page, MILANO.lat, MILANO.lon)
@@ -326,6 +342,7 @@ test.describe('riepilogo dell\'impianto coerente in ogni istante (issue #15)', (
       }
       await installaOsservatore(page)
 
+      await apriAvanzate(page)
       await campo(page, ETICHETTE.potenza).fill('435')
       await expect(totale(page)).toContainText('Impianto da 4,35 kWp (10 × 435 Wp)')
       const s = slider(page, ETICHETTE.potenza)
@@ -337,6 +354,11 @@ test.describe('riepilogo dell\'impianto coerente in ogni istante (issue #15)', (
       await expect(totale(page)).toContainText('Impianto da 10,00 kWp (20 × 500 Wp)')
       await campo(page, ETICHETTE.pannelli).fill('7')
       await expect(totale(page)).toContainText('Impianto da 3,50 kWp (7 × 500 Wp)')
+      await campo(page, ETICHETTE.totale).fill('6')
+      await expect(totale(page)).toContainText(SENZA_PANNELLI)
+      await expect(totale(page)).not.toContainText('×')
+      await campo(page, ETICHETTE.potenza).fill('600')
+      await expect(totale(page)).toContainText('Impianto da 4,20 kWp (7 × 600 Wp)')
 
       const registrati = await stati(page)
       expect(registrati.length).toBeGreaterThan(3)

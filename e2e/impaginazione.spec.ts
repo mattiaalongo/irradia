@@ -103,7 +103,7 @@ test.describe('barra fissa del totale (solo telefono)', () => {
     await expect(barra).toBeInViewport({ ratio: 1 })
     const prima = await barra.innerText()
 
-    const s = slider(page, ETICHETTE.pannelli)
+    const s = slider(page, ETICHETTE.totale)
     await s.scrollIntoViewIfNeeded()
     await s.focus()
     for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowRight')
