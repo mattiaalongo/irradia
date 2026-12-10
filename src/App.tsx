@@ -134,7 +134,7 @@ export default function App() {
     ),
     resultsRef,
     resultsBusy: tmyState.status === 'loading',
-    messages: (
+    status: (
       <>
         {tmyState.status === 'loading' && <p className="status">Scarico l'anno tipo da PVGIS…</p>}
         {errorText && (
@@ -144,7 +144,10 @@ export default function App() {
             {tmy ? ' I valori mostrati sono quelli della posizione precedente.' : ''}
           </p>
         )}
-
+      </>
+    ),
+    messages: (
+      <>
         {showRetry && (
           <button type="button" className="reload-button retry-button" ref={retryButtonRef}
             aria-disabled={retrying} onClick={() => { if (!retrying) retry() }}>
