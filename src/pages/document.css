@@ -12,7 +12,7 @@
  * - Colori e carattere vengono SOLO da `src/palette.css` (la stessa dell'app, importata sopra):
  *   nessun colore letterale qui, salvo in `@media print`. Si importa la palette e non `index.css`,
  *   che porterebbe nelle pagine tutto lo stile dell'app (selettori `header`, `main` in conflitto).
- * - Senza script le pagine seguono il tema del sistema (`prefers-color-scheme` nella palette).
+ * - Senza script le pagine seguono il tema del sistema (`color-scheme: light dark` e `light-dark()` nella palette; l'interruttore del tema vale solo per l'app, #96).
  * - Il carattere è solo il file locale di `src/assets/fonts/` (mai da CDN); la sua licenza sta
  *   nella pagina delle licenze (`scripts/licence-page.ts`), altrimenti la build fallisce.
  * - Il cielo (sfumatura --sky-top → --sky-bot, bordo inferiore arrotondato come `main::before`
