@@ -4,7 +4,7 @@
  * Aspetto unico dell'app: «Giornata di sole» (issue #56 parte 2, prototipo approvato dal PO il
  * 14/11/2026; unico aspetto dal #94, 09/12/2026).
  * TUTTI i colori e il carattere sono variabili su :root definite in `palette.css` (importato qui
- * sopra; tema chiaro e, in UN SOLO blocco per la preferenza di sistema, tema scuro): questo file e
+ * sopra; ogni colore è `light-dark(chiaro, scuro)`, il tema lo decide `color-scheme`, vedi #96): questo file e
  * quelli accanto ai componenti (dial.css, panelPreview.css, map.css) usano solo quelle variabili.
  * Fuori da palette.css nessun colore letterale, salvo i colori fissi della mappa (tessere sempre
  * chiare, `.map-loading`, in map.css e qui sotto).
@@ -48,10 +48,45 @@ main::before {
 @media (max-width: 819.98px) { main::before { border-radius: 0 0 28px 28px; } }
 
 /* Intestazione */
-header { grid-row: 1; padding: 20px 0 0; }
+header { grid-row: 1; padding: 20px 0 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: start; }
 @media (min-width: 820px) { header { padding-top: 22px; } }
+header > h1 { grid-column: 1; grid-row: 1; }
+header > .subtitle { grid-column: 1 / -1; grid-row: 2; }
 h1 { font: 800 clamp(28px, 5vw, 34px)/1.1 var(--font); letter-spacing: -0.01em; }
 .subtitle { margin-top: 2px; color: var(--ink2); font-size: 15px; max-width: 44ch; }
+
+/* Testo solo per i lettori di schermo (nome accessibile dei radio del tema). */
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* Interruttore del tema (#96): in alto a destra, sulla riga del titolo, su desktop e telefono.
+   Controllo segmentato come quello della PR #60: due radio NATIVI trasparenti sopra il segmento (il
+   tocco è l'intero segmento, ≥ 44×44 px). Scelto = fondo --ink e icona --paper; non scelto = icona
+   --ink su --sheet, quindi lo stato non dipende dal solo colore della pagina ma dal riempimento.
+   Bordo --ink2 (--line sul cielo scuro darebbe 2,81:1, sotto il 3:1 di WCAG 1.4.11). Anello di focus
+   sul segmento (:has + :focus-visible). Legenda «Tema» visibile sopra i due segmenti. */
+.theme-switch { grid-column: 2; grid-row: 1; margin: 0; padding: 0; border: 0; min-width: 0; }
+.theme-switch legend { float: none; width: auto; margin: 0 0 3px; padding: 0; font: 500 13px/1.2 var(--font); color: var(--ink2); text-align: right; }
+.theme-options { display: flex; gap: 2px; padding: 3px; background: var(--sheet); border: 1.5px solid var(--ink2); border-radius: 999px; }
+.theme-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.theme-option input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.theme-option:has(input:checked) { background: var(--ink); color: var(--paper); }
+.theme-option:has(input:focus-visible) { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.theme-option input:focus-visible { outline: none; }
+@media (forced-colors: active) {
+  .theme-options { border-color: CanvasText; background: Canvas; }
+  .theme-option { color: CanvasText; }
+  .theme-option:has(input:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}
 
 /* Scena: anteprima + totale | comandi circolari. Una colonna sul telefono. */
 .scene {

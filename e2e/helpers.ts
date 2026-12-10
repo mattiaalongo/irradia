@@ -64,10 +64,17 @@ export async function sincronizza(page: Page): Promise<void> {
   await page.evaluate(() => 0)
 }
 
-/** Luminanza relativa (WCAG) di un colore calcolato dal browser: `rgb(...)` o `color(srgb ...)`. */
+/**
+ * Luminanza relativa (WCAG) di un colore calcolato dal browser: SOLO `rgb(...)` o `color(srgb ...)`.
+ * Qualunque altra forma (es. il testo grezzo `light-dark(#fff, #000)` di una variabile CSS letta con
+ * getPropertyValue, che darebbe numeri a caso) è un errore della prova: lancia.
+ */
 function luminanza(css: string): number {
-  const n = css.match(/-?\d*\.?\d+(?:e-?\d+)?/g)!.map(Number)
-  const [r, g, b] = css.startsWith('color(srgb') ? n.slice(0, 3).map((x) => x * 255) : n.slice(0, 3)
+  const t = css.trim()
+  if (!/^(rgba?\(|color\(srgb )/.test(t)) throw new Error(`Colore non calcolato dal browser: "${css}"`)
+  const n = t.match(/-?\d*\.?\d+(?:e-?\d+)?/g)!.map(Number)
+  if (n.length < 3 || n.slice(0, 3).some((x) => !Number.isFinite(x))) throw new Error(`Colore non leggibile: "${css}"`)
+  const [r, g, b] = t.startsWith('color(srgb') ? n.slice(0, 3).map((x) => x * 255) : n.slice(0, 3)
   const lin = (c: number) => (c / 255 <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4)
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
 }

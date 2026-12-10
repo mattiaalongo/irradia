@@ -23,7 +23,7 @@ location.
 
 ### Screenshots
 
-Light and dark themes follow the system setting.
+Light and dark themes follow the system setting; a sun/moon switch in the header overrides it until the page is closed (the choice is not stored).
 
 ![Irradia in the dark theme: panel preview, angle dials, annual estimate, map and monthly chart](docs/screenshots/readme/desktop-dark.png)
 

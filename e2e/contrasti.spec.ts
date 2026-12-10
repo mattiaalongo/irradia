@@ -83,6 +83,16 @@ async function misura(page: Page, conStale: boolean): Promise<Voce[]> {
     // Anello di focus: colore della variabile, sul cielo e sul fondo pagina.
     out.push({ nome: 'anello di focus sul fondo pagina', fg: rgb('--focus-ring'), bgs: [getComputedStyle(document.body).backgroundColor], soglia: 3 })
     out.push({ nome: 'anello di focus sul cielo', fg: rgb('--focus-ring'), bgs: cielo, soglia: 3 })
+    // Interruttore del tema (#96): bordo del comando contro entrambi gli estremi del cielo; icona scelta sul
+    // suo segmento pieno e icona non scelta sul fondo del comando (parti grafiche, ≥ 3:1).
+    {
+      const comando = document.querySelector('.theme-options')
+      if (comando) out.push({ nome: 'grafica interruttore del tema: bordo del comando (sul cielo)', fg: getComputedStyle(comando).borderTopColor, bgs: cielo, soglia: 3 })
+      for (const input of document.querySelectorAll<HTMLInputElement>('.theme-option input')) {
+        const seg = input.closest('.theme-option')!
+        out.push({ nome: `grafica interruttore del tema: icona ${input.checked ? 'scelta' : 'non scelta'}`, fg: getComputedStyle(seg).color, bgs: fondi(seg), soglia: 3 })
+      }
+    }
     // Cursori degli slider (pseudo-elementi: non leggibili dal browser, si usano le variabili).
     {
       out.push({ nome: 'slider: cursore (giallo-sole o bordo) vs fondo', fg: rgb('--signal'), fg2: rgb('--thumb-edge'), bgs: [getComputedStyle(document.body).backgroundColor], soglia: 3 })
@@ -194,5 +204,76 @@ for (const colorScheme of ['light', 'dark'] as const) {
     console.log(`# errore ${colorScheme}\n` + err.map((v) => `${v.nome}\t${peggiore(v).toFixed(2)}`).join('\n'))
     expect(voci.filter((v) => peggiore(v) < v.soglia).map((v) => `${v.nome}: ${peggiore(v).toFixed(2)}`)).toEqual([])
     expect(sottoMinimi(voci, NOME_TEMA[colorScheme])).toEqual([])
+  })
+}
+
+// ---------------------------------------------------------------------------------------------
+// #96: tema FORZATO con l'interruttore contro il sistema opposto. Stesse soglie e stessi minimi del tema
+// naturale (i colori calcolati sono identici: lo prova e2e/tema.spec.ts); qui si misura la pagina vera.
+// ---------------------------------------------------------------------------------------------
+for (const [sistema, forzato] of [['light', 'dark'], ['dark', 'light']] as const) {
+  const nomeRadio = forzato === 'dark' ? 'Scuro' : 'Chiaro'
+  const etichetta = `tema ${forzato} forzato su sistema ${sistema}`
+
+  test(`contrasti normale: ${etichetta}`, async ({ page, pvgis }) => {
+    await page.emulateMedia({ colorScheme: sistema })
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await orologioFermo(page)
+    await avvio(page, pvgis)
+    await page.getByRole('radio', { name: nomeRadio, exact: true }).click()
+    await page.getByText('Come è calcolata la stima').click()
+    await page.getByText('Tabella dei valori mensili').click()
+    const voci = await misura(page, false)
+    expect(voci.filter((v) => v.nome.startsWith('grafica interruttore del tema')).map((v) => v.nome).sort()).toEqual([
+      'grafica interruttore del tema: bordo del comando (sul cielo)',
+      'grafica interruttore del tema: icona non scelta',
+      'grafica interruttore del tema: icona scelta',
+    ])
+    const sotto = voci.filter((v) => peggiore(v) < v.soglia).map((v) => `${v.nome}: ${peggiore(v).toFixed(2)} < ${v.soglia}`)
+    console.log(`# forzato ${etichetta}\n` + [...perNome(voci)].map(([n, c]) => `${n}\t${c.toFixed(2)}`).join('\n'))
+    expect(sotto).toEqual([])
+    expect(sottoMinimi(voci, NOME_TEMA[forzato])).toEqual([])
+  })
+
+  test(`contrasti con risultati non aggiornati: ${etichetta}`, async ({ page, pvgis }) => {
+    await page.emulateMedia({ colorScheme: sistema })
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await orologioFermo(page)
+    await avvio(page, pvgis)
+    await page.getByRole('radio', { name: nomeRadio, exact: true }).click()
+    await impostaPosizione(page, MILANO.lat, MILANO.lon)
+    await expect(page.getByText('Valori della posizione precedente')).toHaveCount(2)
+    const voci = await misura(page, true)
+    expect(voci.filter((v) => v.nome.startsWith('cornice #42'))).toHaveLength(2)
+    expect(voci.filter((v) => peggiore(v) < v.soglia).map((v) => `${v.nome}: ${peggiore(v).toFixed(2)}`)).toEqual([])
+    expect(sottoMinimi(voci, NOME_TEMA[forzato])).toEqual([])
+  })
+
+  test(`contrasti con errore di PVGIS: ${etichetta}`, async ({ page, pvgis, consoleGuard }) => {
+    consoleGuard.allow(/Failed to load resource/)
+    await page.emulateMedia({ colorScheme: sistema })
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await orologioFermo(page)
+    await avvio(page, pvgis)
+    await page.getByRole('radio', { name: nomeRadio, exact: true }).click()
+    pvgis.gatewayError(502)
+    await impostaPosizione(page, MILANO.lat, MILANO.lon)
+    await page.clock.runFor(DEBOUNCE_MS)
+    await expect(page.getByRole('alert')).toBeVisible()
+    const voci = await misura(page, true)
+    expect(voci.filter((v) => /status|reload-button/.test(v.nome)).length).toBeGreaterThan(1)
+    expect(voci.filter((v) => peggiore(v) < v.soglia).map((v) => `${v.nome}: ${peggiore(v).toFixed(2)}`)).toEqual([])
+    expect(sottoMinimi(voci, NOME_TEMA[forzato])).toEqual([])
+  })
+
+  test(`contrasti sul telefono (390 px, barra fissa): ${etichetta}`, async ({ page, pvgis }) => {
+    await page.emulateMedia({ colorScheme: sistema })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await orologioFermo(page)
+    await avvio(page, pvgis)
+    await page.getByRole('radio', { name: nomeRadio, exact: true }).click()
+    const voci = await misura(page, false)
+    expect(voci.filter((v) => peggiore(v) < v.soglia).map((v) => `${v.nome}: ${peggiore(v).toFixed(2)}`)).toEqual([])
+    expect(voci.some((v) => v.nome.startsWith('grafica interruttore del tema'))).toBe(true)
   })
 }

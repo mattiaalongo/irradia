@@ -98,10 +98,10 @@ for (const larghezza of [320, 360, 390, 1280]) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Ordine di Tab: comandi della scena → mappa → campi → slider → grafico → sommari. Nessun interruttore.
+// Ordine di Tab: interruttore del tema → comandi della scena → mappa → campi → slider → grafico → sommari.
 // ---------------------------------------------------------------------------------------------
 test.describe('ordine di Tab', () => {
-  test('comandi della scena → mappa → campi → slider → grafico → sommari; nessuna trappola, nessun radio', async ({ page, pvgis }) => {
+  test('interruttore del tema → comandi della scena → mappa → campi → slider → grafico → sommari; nessuna trappola', async ({ page, pvgis }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await orologioFermo(page)
     await avvio(page, pvgis)
@@ -109,17 +109,20 @@ test.describe('ordine di Tab', () => {
     await page.evaluate(() => window.scrollTo(0, 0))
     const b = giro(await percorsoTab(page, 40))
     expect(b.length).toBeGreaterThan(25)
-    // Nessun radio (l'interruttore dell'aspetto è stato tolto) e nessun gruppo «Aspetto della pagina».
+    // Il primo punto di sosta è l'interruttore del tema (un solo punto per il gruppo di radio, #96); nessun
+    // radio dell'aspetto (tolto con la #94).
+    expect(b[0]).toMatch(/^input:(Chiaro|Scuro)$/)
     expect(b.filter((x) => /^input:(Strumento|Giornata)/.test(x))).toEqual([])
-    await expect(page.getByRole('radio')).toHaveCount(0)
+    await expect(page.getByRole('radio')).toHaveCount(2)
+    await expect(page.getByRole('group', { name: 'Aspetto della pagina' })).toHaveCount(0)
 
     const indice = (percorso: string[], parte: RegExp) => percorso.findIndex((s) => parte.test(s))
     const ordine = [/Inclinazione \(slider\)/, /Orientamento \(azimut da Nord\) \(slider\)/, /Ingrandisci|Riduci|div:.*mappa/i, /Latitudine/, /Longitudine/, /Numero di pannelli/, /Potenza di un pannello/, /Perdite di sistema/]
     const pos = ordine.map((re) => indice(b, re))
     expect(pos.every((p) => p >= 0), `Tab: ${JSON.stringify(pos)}`).toBe(true)
-    // Il primo punto di sosta è il comando dell'inclinazione; i comandi stanno prima della mappa, la mappa
-    // prima dei campi, i campi prima dei cursori.
-    expect(pos[0]).toBe(0)
+    // Subito dopo l'interruttore viene il comando dell'inclinazione; i comandi stanno prima della mappa, la
+    // mappa prima dei campi, i campi prima dei cursori.
+    expect(pos[0]).toBe(1)
     expect([...pos].sort((x, y) => x - y)).toEqual(pos)
     const iChart = indice(b, /g:Gennaio|Gennaio/)
     const iSommario = indice(b, /summary:/)
@@ -157,7 +160,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
           // Elemento che disegna l'anello: il contenitore del campo, la barra del grafico, il thumb dello slider.
           const num = el.closest('.num') as HTMLElement | null
           const cand: { tipo: string; color: string; width: number; style: string; shadow?: string }[] = []
-          for (const [tipo, e] of [['elemento', el], ['campo', num]] as const) {
+          for (const [tipo, e] of [['elemento', el], ['campo', num], ['segmento del tema', el.closest('.theme-option') as HTMLElement | null]] as const) {
             if (!e) continue
             const s = getComputedStyle(e)
             cand.push({ tipo, color: rgb(s.outlineColor), width: parseFloat(s.outlineWidth), style: s.outlineStyle })
@@ -571,11 +574,12 @@ test.describe('grafico', () => {
 // Preferenze del sistema: forced-colors, riduzione del movimento, ingrandimento del testo.
 // ---------------------------------------------------------------------------------------------
 test.describe('preferenze del sistema', () => {
-  test('forced-colors: anello di focus del primo comando con colori di sistema, nessun radio', async ({ page, pvgis }) => {
+  test('forced-colors: anello di focus del primo comando con colori di sistema', async ({ page, pvgis }) => {
     await page.emulateMedia({ forcedColors: 'active' })
     await orologioFermo(page)
     await avvio(page, pvgis)
     await page.locator('body').click({ position: { x: 1, y: 1 } })
+    await page.keyboard.press('Tab') // interruttore del tema
     await page.keyboard.press('Tab')
     const primo = page.getByRole('slider', { name: 'Inclinazione (slider)', exact: true })
     await expect(primo).toBeFocused()

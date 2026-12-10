@@ -17,21 +17,95 @@ const ALTRI = ['index.css', 'pages/document.css', ...readdirSync(join(SRC, 'ui')
 
 /** Variabili che la palette DEVE definire (quelle usate dalle pagine documento e dai comandi dell'app). */
 const NECESSARIE = ['--font', '--sky-top', '--sky-bot', '--paper', '--sheet', '--ink', '--ink2', '--hair', '--link', '--bar', '--focus-ring']
+/** Variabili che NON sono colori a due valori: carattere e alias (#96). Elenco chiuso. */
+const ECCEZIONI = ['--font', '--font-num', '--tooltip-bg', '--tooltip-ink']
 
-describe('palette condivisa', () => {
-  it('palette.css definisce le variabili necessarie e un solo blocco scuro', () => {
+/** Contenuto del blocco che segue `selettore {`, con le graffe annidate bilanciate. */
+function blocco(css: string, selettore: string): string[] {
+  const out: string[] = []
+  let da = 0
+  for (;;) {
+    const i = css.indexOf(selettore, da)
+    if (i < 0) return out
+    const ap = css.indexOf('{', i)
+    let depth = 0
+    let j = ap
+    for (; j < css.length; j++) {
+      if (css[j] === '{') depth++
+      else if (css[j] === '}' && --depth === 0) break
+    }
+    out.push(css.slice(ap + 1, j))
+    da = j
+  }
+}
+
+/** Argomenti di `light-dark(a, b)` (una sola coppia, niente funzioni annidate con virgole oltre a quelle ammesse). */
+const COLORE = /^#[0-9a-f]{6}$/i
+
+describe('palette condivisa (#96: light-dark + color-scheme)', () => {
+  it('palette.css definisce le variabili necessarie e un solo @font-face di Figtree', () => {
     for (const v of NECESSARIE) expect(palette, v).toMatch(new RegExp(`${v}\\s*:`))
-    expect(palette.match(/prefers-color-scheme/g)).toHaveLength(1)
     expect(palette).toMatch(/@font-face/)
     expect(palette).toMatch(/figtree-latin-wght-normal\.woff2/)
   })
 
-  it('nessun altro file CSS definisce variabili della palette né contiene prefers-color-scheme', () => {
-    const nomi = [...palette.matchAll(/(--[a-z0-9-]+)\s*:/gi)].map((m) => m[1])
+  it('nessun CSS di src/ contiene prefers-color-scheme', () => {
+    for (const f of ['palette.css', ...ALTRI]) expect(senzaCommenti(leggi(f)), f).not.toMatch(/prefers-color-scheme/)
+  })
+
+  it('ogni variabile è definita una sola volta, su :root', () => {
+    const radice = blocco(palette, ':root {')
+    expect(radice).toHaveLength(1)
+    const nomi = [...radice[0].matchAll(/(--[a-z0-9-]+)\s*:/gi)].map((m) => m[1])
     expect(nomi.length).toBeGreaterThan(20)
+    expect(new Set(nomi).size, 'nomi duplicati').toBe(nomi.length)
+    // Nessuna definizione fuori dal blocco :root.
+    const fuori = palette.replace(radice[0], '')
+    expect(fuori).not.toMatch(/--[a-z0-9-]+\s*:/i)
+  })
+
+  it('ogni variabile di colore è light-dark(<colore>, <colore>), salvo l\'elenco chiuso di eccezioni', () => {
+    const radice = blocco(palette, ':root {')[0]
+    const defs = [...radice.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/gi)].map((m) => [m[1], m[2].trim()] as const)
+    let colori = 0
+    for (const [nome, valore] of defs) {
+      if (ECCEZIONI.includes(nome)) {
+        expect(valore, nome).not.toMatch(/light-dark\(|#[0-9a-f]{3,8}\b/i)
+        continue
+      }
+      const m = valore.match(/^light-dark\(\s*([^,()]+?)\s*,\s*([^,()]+?)\s*\)$/)
+      expect(m, `${nome}: ${valore}`).not.toBeNull()
+      expect(m![1], `${nome} chiaro`).toMatch(COLORE)
+      expect(m![2], `${nome} scuro`).toMatch(COLORE)
+      colori++
+    }
+    expect(colori).toBeGreaterThan(20)
+  })
+
+  it('color-scheme: «light dark» su :root e due sole regole [data-theme] che impostano SOLO color-scheme', () => {
+    const radice = blocco(palette, ':root {')[0]
+    expect(radice).toMatch(/color-scheme:\s*light dark\s*;/)
+    const chiaro = blocco(palette, ":root[data-theme='light']")
+    const scuro = blocco(palette, ":root[data-theme='dark']")
+    expect(chiaro.map((b) => b.trim())).toEqual(['color-scheme: light;'])
+    expect(scuro.map((b) => b.trim())).toEqual(['color-scheme: dark;'])
+    // Nessun altro uso di data-theme in palette.css.
+    expect(palette.match(/data-theme/g)).toHaveLength(2)
+  })
+
+  it('light-dark(, color-scheme e data-theme non compaiono in altri CSS', () => {
     for (const f of ALTRI) {
       const css = senzaCommenti(leggi(f))
-      expect(css, `${f}: prefers-color-scheme`).not.toMatch(/prefers-color-scheme/)
+      expect(css, `${f}: light-dark`).not.toMatch(/light-dark\(/)
+      expect(css, `${f}: color-scheme`).not.toMatch(/color-scheme/)
+      expect(css, `${f}: data-theme`).not.toMatch(/data-theme/)
+    }
+  })
+
+  it('nessun altro file CSS definisce variabili della palette né @font-face', () => {
+    const nomi = [...palette.matchAll(/(--[a-z0-9-]+)\s*:/gi)].map((m) => m[1])
+    for (const f of ALTRI) {
+      const css = senzaCommenti(leggi(f))
       for (const n of new Set(nomi)) {
         expect(css, `${f}: ridefinisce ${n}`).not.toMatch(new RegExp(`(^|[;{\\s])${n}\\s*:`))
       }

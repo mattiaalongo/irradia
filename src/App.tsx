@@ -10,11 +10,13 @@ import NumberField from './ui/NumberField'
 import NumberSlider from './ui/NumberSlider'
 import PageLayout, { type PageParts } from './ui/PageLayout'
 import SiteFooter from './ui/SiteFooter'
+import ThemeSwitch from './ui/ThemeSwitch'
 import StickyTotal, { type StickyTotalState } from './ui/StickyTotal'
 import { describeTmyError } from './ui/errorMessage'
 import { cardinalDirection, formatNumber } from './ui/format'
 import { AREA_MAX_LAT, AREA_MAX_LON, AREA_MIN_LAT, AREA_MIN_LON } from './ui/mapArea'
 import { PVGIS_LINK_LABEL, PVGIS_URL, shadingNote, SOURCE_AFTER_LINK, SOURCE_BEFORE_LINK } from './ui/sourceNote'
+import { getBrowserThemeStore } from './ui/theme'
 import { useTmy } from './ui/useTmy'
 
 /**
@@ -194,6 +196,7 @@ export default function App() {
     <main>
       <header>
         <h1>Irradia</h1>
+        <ThemeSwitch store={getBrowserThemeStore()} />
         <p className="subtitle">Stima della produzione di un impianto fotovoltaico</p>
       </header>
 

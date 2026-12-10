@@ -222,6 +222,8 @@ test.describe('tastiera', () => {
     const attribuzione = page.getByRole('link', { name: 'Segnala un errore nella mappa' })
     await expect(attribuzione).toBeVisible()
     await page.locator('body').click({ position: { x: 1, y: 1 } }) // il primo Tab parte dall'inizio pagina
+    await page.keyboard.press('Tab') // #96: prima di tutto l'interruttore del tema
+    await expect(page.getByRole('radio', { name: 'Chiaro' })).toBeFocused()
     for (const controllo of ordine) {
       if (controllo === MAPPA) {
         await attribuzione.focus()
