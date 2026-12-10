@@ -8,28 +8,23 @@ Last checked: 8 December 2026.
 
 ## Fonts (SIL Open Font License 1.1)
 
-The fonts are served by the app itself (no external font service). The files in
-[`src/assets/fonts/`](src/assets/fonts) are unmodified copies of the files
-published by [Fontsource](https://fontsource.org) on npm. Their SHA-256 hashes
-match the files in package version 5.3.0 (also in earlier versions).
+The fonts are served by the app itself (no external font service). The file in
+[`src/assets/fonts/`](src/assets/fonts) is an unmodified copy of the file
+published by [Fontsource](https://fontsource.org) on npm. Its SHA-256 hash
+matches the file in package version 5.3.0 (also in earlier versions).
 
 | File | Family | npm package | SHA-256 |
 |---|---|---|---|
-| `barlow-latin-400-normal.woff2` | Barlow | `@fontsource/barlow` 5.3.0 | `b0a8ad37ac45f5fb22ced461576db72e44e295107aad7a9c8a7a4bad728fd03b` |
-| `barlow-latin-600-normal.woff2` | Barlow | `@fontsource/barlow` 5.3.0 | `4b52ddd4836b592df0e4832b8286956883cdc651b015126bdd18f184b7f90cc3` |
-| `barlow-semi-condensed-latin-600-normal.woff2` | Barlow Semi Condensed | `@fontsource/barlow-semi-condensed` 5.3.0 | `f158417e9207b5362f9b71a2fe779ce5bb836ad972f38445c3163af39d2c998d` |
 | `figtree-latin-wght-normal.woff2` | Figtree (variable) | `@fontsource-variable/figtree` 5.3.0 | `4ba7d3d096695818fe0686be4f1e82c6b05134e18a22260336130335027462dd` |
 
-- **Barlow** and **Barlow Semi Condensed**: Copyright 2017 The Barlow Project
-  Authors (https://github.com/jpt/barlow). Licence: [`licenses/OFL-Barlow.txt`](licenses/OFL-Barlow.txt).
 - **Figtree**: Copyright 2022 The Figtree Project Authors
   (https://github.com/erikdkennedy/figtree). Licence: [`licenses/OFL-Figtree.txt`](licenses/OFL-Figtree.txt).
 
-The licence texts are copied unchanged from the official Google Fonts
-repository (`google/fonts`, files `ofl/barlow/OFL.txt` and `ofl/figtree/OFL.txt`,
-branch `main`, retrieved on 17 November 2026). The Barlow Semi Condensed text
-(`ofl/barlowsemicondensed/OFL.txt`) is byte-for-byte identical to the Barlow
-one. None of these licences declares a Reserved Font Name.
+The licence text is copied unchanged from the official Google Fonts
+repository (`google/fonts`, file `ofl/figtree/OFL.txt`, branch `main`,
+retrieved on 17 November 2026). It declares no Reserved Font Name.
+Barlow and Barlow Semi Condensed were used until December 2026 (issue #97)
+and are no longer in the repository.
 
 ## Skill `frontend-design` (Apache License 2.0)
 
