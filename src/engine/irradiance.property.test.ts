@@ -31,8 +31,7 @@ const weather = fc.record({
 const system = fc.record({
   tiltDeg: fc.double({ min: 0, max: 90, noNaN: true }),
   azimuthDeg: fc.double({ min: 0, max: 360, maxExcluded: true, noNaN: true }),
-  panelCount: fc.integer({ min: 0, max: 50 }),
-  panelPowerWp: fc.oneof(fc.constant(0), fc.double({ min: 1e-3, max: 700, noNaN: true })),
+  peakPowerWp: fc.oneof(fc.constant(0), fc.double({ min: 1e-3, max: 35_000, noNaN: true })),
   systemLossPct: fc.double({ min: 0, max: 100, maxExcluded: true, noNaN: true }),
 })
 

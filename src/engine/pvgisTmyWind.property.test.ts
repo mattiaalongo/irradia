@@ -108,7 +108,7 @@ describe('parsePvgisTmy, vento negativo (proprietà)', () => {
     fc.assert(
       fc.property(injection, fc.double({ min: 0, max: 90, noNaN: true }), fc.double({ min: 0, max: 360, maxExcluded: true, noNaN: true }), (inj, tilt, az) => {
         const t = parsePvgisTmy(withWind(new Map(inj)))
-        const y = simulateYear(t, { tiltDeg: tilt, azimuthDeg: az, panelCount: 10, panelPowerWp: 430, systemLossPct: 14 })
+        const y = simulateYear(t, { tiltDeg: tilt, azimuthDeg: az, peakPowerWp: 4300, systemLossPct: 14 })
         expect(Number.isFinite(y.annualKwh)).toBe(true)
         expect(y.annualKwh).toBeGreaterThanOrEqual(0)
         for (const m of y.monthlyKwh) {

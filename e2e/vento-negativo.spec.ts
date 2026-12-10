@@ -21,7 +21,7 @@ test('Livorno (vento negativo il 1/8 alle 6-7 UTC): risultato mostrato, nessun e
   await page.clock.runFor(DEBOUNCE_MS)
 
   const attesa = simulateYear(parsePvgisTmy(JSON.parse(FIXTURE_BODIES.livorno)), {
-    tiltDeg: 35, azimuthDeg: 180, panelCount: 20, panelPowerWp: 430, systemLossPct: 0,
+    tiltDeg: 35, azimuthDeg: 180, peakPowerWp: 8600, systemLossPct: 0,
   })
   await expect(totale(page)).toContainText(`${formatNumber(attesa.annualKwh)} kWh`)
   await expect(page.getByRole('alert')).toHaveCount(0)

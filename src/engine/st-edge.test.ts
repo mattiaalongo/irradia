@@ -48,7 +48,7 @@ describe('parsePvgisMonthly — casi limite aggiuntivi (ST)', () => {
 
 describe('simulateYear — mesi UTC (ST)', () => {
   const tmy = parsePvgisTmy(milanoTmyRaw)
-  const system: PvSystem = { tiltDeg: 35, azimuthDeg: 180, panelCount: 20, panelPowerWp: 430, systemLossPct: 0 }
+  const system: PvSystem = { tiltDeg: 35, azimuthDeg: 180, peakPowerWp: 8600, systemLossPct: 0 }
 
   it('ogni mese di monthlyKwh è la somma delle ore con quel mese UTC di time', () => {
     const offsetMs = tmy.irradianceTimeOffsetH * 3_600_000
@@ -68,9 +68,9 @@ describe('simulateYear — mesi UTC (ST)', () => {
     year.monthlyKwh.forEach((k) => { expect(Number.isFinite(k)).toBe(true); expect(k).toBeGreaterThanOrEqual(0) })
   })
 
-  it('raddoppiando i pannelli raddoppia la produzione (perdite uguali)', () => {
+  it('raddoppiando la potenza raddoppia la produzione (perdite uguali)', () => {
     const a = simulateYear(tmy, system).annualKwh
-    const b = simulateYear(tmy, { ...system, panelCount: 40 }).annualKwh
+    const b = simulateYear(tmy, { ...system, peakPowerWp: 17_200 }).annualKwh
     expect(b / a).toBeCloseTo(2, 9)
   })
 })

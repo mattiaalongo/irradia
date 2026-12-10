@@ -35,7 +35,7 @@ test.describe('Milano, 20 × 430 Wp, 35°, Sud, perdite 0', () => {
   test('i 12 valori della tabella sono quelli del motore', async ({ page }) => {
     const tmy = parsePvgisTmy(JSON.parse(readFileSync('src/engine/__fixtures__/pvgis-tmy-milano.json', 'utf-8')))
     const year = simulateYear(tmy, {
-      tiltDeg: 35, azimuthDeg: 180, panelCount: 20, panelPowerWp: 430, systemLossPct: 0,
+      tiltDeg: 35, azimuthDeg: 180, peakPowerWp: 8600, systemLossPct: 0,
     })
     await expect(totale(page)).toContainText(`${formatNumber(year.annualKwh)} kWh`)
 

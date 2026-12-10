@@ -25,10 +25,10 @@ import { useTmy } from './ui/useTmy'
  * resta un attimo indietro rispetto allo stato immediato degli slider, quindi chi mostra il riepilogo
  * (kWp, numero e potenza dei pannelli) deve leggere tutto da qui, mai dallo stato immediato (issue #15).
  */
-function runSimulation(
+function runSimulation<S extends PvSystem>(
   tmy: Tmy | null,
-  system: PvSystem,
-): { year: YearResult; system: PvSystem } | { error: string } | null {
+  system: S,
+): { year: YearResult; system: S } | { error: string } | null {
   if (!tmy) return null
   try {
     return { year: simulateYear(tmy, system), system }
@@ -52,8 +52,11 @@ export default function App() {
   const tmyState = useTmy(latitude, longitude)
   const tmy = tmyState.status === 'ready' ? tmyState.tmy : tmyState.previousTmy
 
-  const system = useMemo<PvSystem>(
-    () => ({ tiltDeg, azimuthDeg, panelCount, panelPowerWp, systemLossPct }),
+  // Adattamento minimo al motore della #98 (potenza totale): l'interfaccia con il totale in kWp
+  // arriva nella parte 2 del piano. Numero e potenza viaggiano con il sistema rinviato, così la
+  // riga «Impianto da …» resta coerente con il risultato mostrato.
+  const system = useMemo<PvSystem & { panelCount: number; panelPowerWp: number }>(
+    () => ({ tiltDeg, azimuthDeg, peakPowerWp: panelCount * panelPowerWp, panelCount, panelPowerWp, systemLossPct }),
     [tiltDeg, azimuthDeg, panelCount, panelPowerWp, systemLossPct],
   )
   // Il calcolo (~15 ms) può restare un attimo indietro rispetto allo slider, che così resta fluido.

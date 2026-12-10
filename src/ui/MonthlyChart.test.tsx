@@ -10,8 +10,7 @@ import MonthlyChart from './MonthlyChart'
 const { monthlyKwh } = simulateYear(parsePvgisTmy(tmyRaw), {
   tiltDeg: 35,
   azimuthDeg: 180,
-  panelCount: 4,
-  panelPowerWp: 250,
+  peakPowerWp: 1000,
 })
 const html = renderToStaticMarkup(<MonthlyChart monthlyKwh={monthlyKwh} />)
 

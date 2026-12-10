@@ -37,12 +37,11 @@ import { solarPosition } from './solarPosition'
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
 const relDiff = (ours: number, ref: number) => ours / ref - 1
 
-/** 4 pannelli da 250 W = 1 kWp, come le serie orarie di PVGIS (peakpower=1, loss=14). */
+/** 1 kWp, come le serie orarie di PVGIS (peakpower=1, loss=14). */
 const oneKwp = (tiltDeg: number, azimuthDeg: number): PvSystem => ({
   tiltDeg,
   azimuthDeg,
-  panelCount: 4,
-  panelPowerWp: 250,
+  peakPowerWp: 1000,
   systemLossPct: 14,
 })
 
@@ -78,7 +77,7 @@ const milano: Site = {
   mrcalc: parsePvgisMonthly(milanoMrcalcRaw),
   pvcalc: milanoPvcalcRaw,
   // PVcalc peakpower=8.6, loss=0: l'impianto del caso segnalato nell'issue #10 (20 × 430 W).
-  pvcalcSystem: { tiltDeg: 35, azimuthDeg: 180, panelCount: 20, panelPowerWp: 430, systemLossPct: 0 },
+  pvcalcSystem: { tiltDeg: 35, azimuthDeg: 180, peakPowerWp: 8600, systemLossPct: 0 },
 }
 
 /** Anno tipo di Roma: usato dai test di proprietà generali in fondo al file. */
@@ -347,6 +346,90 @@ describe('non regressione: Livorno, 1 kWp, Sud 35°, perdite 0', () => {
 })
 
 /*
+ * Identità bit per bit con il motore di prima della #98 (potenza totale `peakPowerWp` al posto di
+ * numero × potenza dei pannelli). Valori registrati il 10/12/2026 su `main` (commit 29b4e5c) con
+ * l'impianto descritto come 20 × 430 Wp (Milano) e 4 × 250 Wp (Livorno, Aosta), stampati con tutte
+ * le cifre (rappresentazione più corta che torna allo stesso double). Il cambio di interfaccia del
+ * motore non deve spostare nemmeno l'ultimo bit: 20 × 430 e 4 × 250 sono interi esatti, quindi
+ * Huld riceve la stessa potenza. Tolleranza nulla (`toBe`): se il modello cambia apposta, questi
+ * valori si aggiornano insieme alle non regressioni qui sopra, spiegando il perché.
+ */
+describe('identità bit per bit con il motore precedente (#98)', () => {
+  const s35 = (peakPowerWp: number): PvSystem => ({ tiltDeg: 35, azimuthDeg: 180, peakPowerWp, systemLossPct: 0 })
+  const cases = [
+    {
+      name: 'Milano, 8600 Wp',
+      tmy: milano.tmy,
+      peakPowerWp: 8600,
+      annualKwh: 14122.206929157805,
+      monthlyKwh: [
+        715.2059600902298,
+        964.448473233516,
+        1071.7463421105242,
+        1160.8569240395457,
+        1658.4756072450896,
+        1474.2008869874555,
+        1657.2326507752184,
+        1519.2913300754929,
+        1402.262768747898,
+        820.110085725175,
+        919.812537462106,
+        758.5633626655533,
+      ],
+    },
+    {
+      name: 'Livorno, 1000 Wp',
+      tmy: parsePvgisTmy(livornoTmyRaw),
+      peakPowerWp: 1000,
+      annualKwh: 1669.1965890353906,
+      monthlyKwh: [
+        95.97787530459428,
+        101.53038129036175,
+        145.68556818729073,
+        165.03605320529405,
+        152.9934547138936,
+        187.376627003668,
+        200.02778338042665,
+        182.61781339407364,
+        141.8875462971436,
+        109.86515139129733,
+        81.80256657828099,
+        104.39576828906584,
+      ],
+    },
+    {
+      name: 'Aosta (con orizzonte), 1000 Wp',
+      tmy: parsePvgisTmy(aostaTmyRaw),
+      peakPowerWp: 1000,
+      annualKwh: 1524.2897516093847,
+      monthlyKwh: [
+        49.957942195520545,
+        75.8332595125347,
+        156.0990299769593,
+        172.61044336554,
+        170.64740277389316,
+        135.03646571674602,
+        175.82141939152677,
+        147.5466540408537,
+        136.18028432848064,
+        135.69111877175936,
+        89.706621421828,
+        79.1591101137423,
+      ],
+    },
+  ]
+  for (const c of cases) {
+    it(`${c.name}: anno e mesi identici`, () => {
+      const y = simulateYear(c.tmy, s35(c.peakPowerWp))
+      expect(y.annualKwh).toBe(c.annualKwh)
+      expect(y.monthlyKwh).toHaveLength(12)
+      y.monthlyKwh.forEach((m, i) => expect(m, `mese ${i + 1}`).toBe(c.monthlyKwh[i]))
+      expect(y.peakPowerKwp).toBe(c.peakPowerWp / 1000)
+    })
+  }
+})
+
+/*
  * Orizzonte del terreno (issue #25), Aosta centro (45,737 N 7,3201 E): fra le città provate è
  * quella in cui le montagne tolgono più luce diretta. L'ombra non la calcoliamo noi: la applica
  * PVGIS nell'anno tipo (`usehorizon=1`), azzerando la DNI quando il sole è dietro il profilo del
@@ -545,8 +628,8 @@ describe('simulateYear — proprietà generali', () => {
     expect(year.peakPowerKwp).toBe(1)
   })
 
-  it('il doppio dei pannelli produce il doppio dell\'energia', () => {
-    const double = simulateYear(tmy, { ...base, panelCount: 8 })
+  it('il doppio della potenza produce il doppio dell\'energia', () => {
+    const double = simulateYear(tmy, { ...base, peakPowerWp: 2000 })
     expect(double.annualKwh).toBeCloseTo(2 * year.annualKwh, 6)
   })
 
@@ -556,7 +639,7 @@ describe('simulateYear — proprietà generali', () => {
   })
 
   it('perdite predefinite = 14 %, albedo predefinita = 0,2', () => {
-    const defaults = simulateYear(tmy, { tiltDeg: 35, azimuthDeg: 180, panelCount: 4, panelPowerWp: 250 })
+    const defaults = simulateYear(tmy, { tiltDeg: 35, azimuthDeg: 180, peakPowerWp: 1000 })
     expect(defaults.annualKwh).toBe(year.annualKwh)
     expect(simulateYear(tmy, { ...base, albedo: 0.2 }).annualKwh).toBe(year.annualKwh)
   })
@@ -568,8 +651,8 @@ describe('simulateYear — proprietà generali', () => {
   it('rifiuta parametri impossibili', () => {
     expect(() => simulateYear(tmy, { ...base, tiltDeg: 95 })).toThrow(RangeError)
     expect(() => simulateYear(tmy, { ...base, azimuthDeg: 360 })).toThrow(RangeError)
-    expect(() => simulateYear(tmy, { ...base, panelCount: 2.5 })).toThrow(RangeError)
-    expect(() => simulateYear(tmy, { ...base, panelPowerWp: -1 })).toThrow(RangeError)
+    expect(() => simulateYear(tmy, { ...base, peakPowerWp: -1 })).toThrow(RangeError)
+    expect(() => simulateYear(tmy, { ...base, peakPowerWp: Number.NaN })).toThrow(RangeError)
     expect(() => simulateYear(tmy, { ...base, systemLossPct: 100 })).toThrow(RangeError)
   })
 })

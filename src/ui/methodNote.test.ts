@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_ALBEDO } from '../engine/irradiance'
 import { PVGIS_API_VERSION, TMY_HOURS, parsePvgisTmy, pvgisTmyUrl } from '../engine/pvgisTmy'
 import { FAIMAN_FREE_STANDING_CSI, HULD_CSI_PVGIS5, MARTIN_RUIZ_AR_CSI } from '../engine/pvModule'
-import { DEFAULT_SYSTEM_LOSS_PCT, simulateHour } from '../engine/simulate'
+import { DEFAULT_SYSTEM_LOSS_PCT, simulateHour, simulateYear } from '../engine/simulate'
 import romaTmyRaw from '../engine/__fixtures__/pvgis-tmy-roma.json'
 import { ANNUAL_NOTE } from './AnnualTotal'
 import { DIFFERENCES_PARAGRAPHS, METHOD_INTRO, excludedItems, includedItems } from './methodNote'
@@ -55,11 +55,31 @@ describe('methodNote: allineamento col motore', () => {
     const tmy = parsePvgisTmy(romaTmyRaw)
     const h = tmy.hours.reduce((a, b) => (b.ghiWm2 > a.ghiWm2 ? b : a)) // l'ora più luminosa dell'anno
     const weather = { ...h, time: new Date(h.time.getTime() + tmy.irradianceTimeOffsetH * 3_600_000) }
-    const sys = { tiltDeg: 35, azimuthDeg: 180, panelCount: 10, panelPowerWp: 430, systemLossPct: 14 }
+    const sys = { tiltDeg: 35, azimuthDeg: 180, peakPowerWp: 4300, systemLossPct: 14 }
     const r = simulateHour(weather, tmy.latitude, tmy.longitude, sys)
     expect(r.dcPowerW).toBeGreaterThan(0)
     // Tolleranza: solo l'errore di arrotondamento dei double.
     expect(r.acPowerW, ALLARME).toBeCloseTo(r.dcPowerW * (1 - 14 / 100), 9)
+  })
+
+  // Voce sulla potenza (issue #98): la frase «la produzione è proporzionale alla potenza totale» è
+  // vera solo se il motore scala tutto con `peakPowerWp`. La stessa proprietà, su impianti casuali,
+  // è in engine/simulate.property.test.ts («raddoppiando la potenza raddoppia tutto»).
+  it('la produzione è proporzionale alla potenza totale (rel 1e-12)', () => {
+    const voce = includedItems(true, 2005, 2023).find((t) => t.startsWith('La potenza dell\'impianto in kWp'))
+    expect(voce).toBe('La potenza dell\'impianto in kWp: a parità di tutto il resto, la produzione è proporzionale alla potenza totale. Numero e potenza dei pannelli, se li indichi nelle opzioni avanzate, servono solo a calcolarla.')
+    // Subito dopo la voce su Huld.
+    const voci = includedItems(true, 2005, 2023)
+    expect(voci[voci.indexOf(voce!) - 1]).toContain('modello di Huld, 2011')
+    const tmy = parsePvgisTmy(romaTmyRaw)
+    const rel = (a: number, b: number) => Math.abs(a - b) / Math.max(Math.abs(a), Math.abs(b))
+    for (const p of [100, 3045, 4300, 17_500]) {
+      const sys = { tiltDeg: 35, azimuthDeg: 180, peakPowerWp: p, systemLossPct: 14 }
+      const uno = simulateYear(tmy, sys)
+      const due = simulateYear(tmy, { ...sys, peakPowerWp: 2 * p })
+      expect(rel(2 * uno.annualKwh, due.annualKwh), ALLARME).toBeLessThanOrEqual(1e-12)
+      uno.monthlyKwh.forEach((k, i) => expect(rel(2 * k, due.monthlyKwh[i]), ALLARME).toBeLessThanOrEqual(1e-12))
+    }
   })
 
   it('le ombre del terreno sono richieste a PVGIS ed è coerente con la nota delle fonti', () => {

@@ -5,8 +5,7 @@ import romaRaw from './__fixtures__/pvgis-tmy-roma.json'
 import { parsePvgisTmy } from './pvgisTmy'
 import {
   DEFAULT_SYSTEM_LOSS_PCT,
-  MAX_PANEL_COUNT,
-  MAX_PANEL_POWER_WP,
+  MAX_PEAK_POWER_WP,
   simulateYear,
   type PvSystem,
 } from './simulate'
@@ -34,10 +33,10 @@ const losses = fc.double({ min: 0, max: 100, maxExcluded: true, noNaN: true })
 const systemArb = fc.record({
   tiltDeg: tilt,
   azimuthDeg: azimuth,
-  panelCount: fc.integer({ min: 0, max: 50 }),
-  // 0 oppure ≥ 1 mWp: con valori denormali (es. 5e-324) i prodotti vanno a zero per underflow e le
-  // relazioni relative perdono senso (verificato: non è un difetto del motore, nessun pannello è così).
-  panelPowerWp: fc.oneof(fc.constant(0), fc.double({ min: 1e-3, max: 700, noNaN: true })),
+  // 0 oppure ≥ 1 mWp, fino a 35 kWp (massimo dell'interfaccia: 50 × 700 Wp): con valori denormali
+  // (es. 5e-324) i prodotti vanno a zero per underflow e le relazioni relative perdono senso
+  // (verificato: non è un difetto del motore, nessun impianto è così).
+  peakPowerWp: fc.oneof(fc.constant(0), fc.double({ min: 1e-3, max: 35_000, noNaN: true })),
   systemLossPct: losses,
 })
 
@@ -82,8 +81,7 @@ describe('simulateYear (proprietà)', () => {
         fc.record({
           tiltDeg: tilt,
           azimuthDeg: azimuth,
-          panelCount: fc.integer({ min: 1, max: 50 }),
-          panelPowerWp: fc.double({ min: 1, max: 700, noNaN: true }),
+          peakPowerWp: fc.double({ min: 1, max: 35_000, noNaN: true }),
           systemLossPct: losses,
         }),
         (city, system) => {
@@ -96,17 +94,19 @@ describe('simulateYear (proprietà)', () => {
     )
   }, TIMEOUT_MS)
 
-  it('raddoppiando i pannelli raddoppia tutto (ore, mesi, anno; rel 1e-12)', () => {
+  // Proporzionalità alla potenza (issue #98): è la proprietà su cui si regge la voce «La potenza
+  // dell'impianto in kWp…» di «Come è calcolata la stima» (`ui/methodNote.ts`, legata da
+  // `methodNote.test.ts`). Huld (2011) scala la potenza di targa: P_DC = P_STC · G/1000 · η_rel(G, T).
+  it('raddoppiando la potenza raddoppia tutto (ore, mesi, anno; rel 1e-12)', () => {
     fc.assert(
       fc.property(cityArb, systemArb, (city, system) => {
         const tmy = tmyOf(city)
-        const n = Math.min(system.panelCount, 25)
-        const uno = simulateYear(tmy, { ...system, panelCount: n })
-        const due = simulateYear(tmy, { ...system, panelCount: 2 * n })
+        const uno = simulateYear(tmy, system)
+        const due = simulateYear(tmy, { ...system, peakPowerWp: 2 * system.peakPowerWp })
         expect(relDiff(2 * uno.annualKwh, due.annualKwh)).toBeLessThan(1e-12)
         expect(relDiff(2 * uno.peakPowerKwp, due.peakPowerKwp)).toBeLessThan(1e-12)
         uno.monthlyKwh.forEach((k, i) => expect(relDiff(2 * k, due.monthlyKwh[i])).toBeLessThan(1e-12))
-        // La luce sul piano non dipende dal numero di pannelli.
+        // La luce sul piano non dipende dalla potenza.
         expect(uno.annualPoaKwhM2).toBe(due.annualPoaKwhM2)
         uno.hourlyAcPowerW.forEach((w, i) => expect(relDiff(2 * w, due.hourlyAcPowerW[i])).toBeLessThan(1e-12))
       }),
@@ -129,7 +129,7 @@ describe('simulateYear (proprietà)', () => {
   }, TIMEOUT_MS)
 
   it('perdite omesse = perdite predefinite (14 %)', () => {
-    const base = { tiltDeg: 30, azimuthDeg: 200, panelCount: 7, panelPowerWp: 400 }
+    const base = { tiltDeg: 30, azimuthDeg: 200, peakPowerWp: 2800 }
     const a = simulateYear(CITIES[0].tmy, base)
     const b = simulateYear(CITIES[0].tmy, { ...base, systemLossPct: DEFAULT_SYSTEM_LOSS_PCT })
     expect(a.annualKwh).toBe(b.annualKwh)
@@ -149,7 +149,7 @@ describe('simulateYear (proprietà)', () => {
   }, TIMEOUT_MS)
 
   describe('parametri non validi → RangeError', () => {
-    const base: PvSystem = { tiltDeg: 35, azimuthDeg: 180, panelCount: 10, panelPowerWp: 430, systemLossPct: 14 }
+    const base: PvSystem = { tiltDeg: 35, azimuthDeg: 180, peakPowerWp: 4300, systemLossPct: 14 }
     const tmy = CITIES[0].tmy
     const fuori = (campo: keyof PvSystem, valori: fc.Arbitrary<number>) =>
       fc.assert(
@@ -171,23 +171,12 @@ describe('simulateYear (proprietà)', () => {
         fc.double({ min: 360, noNaN: true }),
         fc.constant(Number.NaN),
       )))
-    it('numero di pannelli negativo, non intero o NaN', () =>
-      fuori('panelCount', fc.oneof(
-        fc.integer({ max: -1 }),
-        fc.double({ min: 0, max: 50, noNaN: true }).filter((x) => !Number.isInteger(x)),
-        fc.constantFrom(Number.NaN, Infinity, -Infinity),
-      )))
-    it('potenza negativa o NaN', () =>
-      fuori('panelPowerWp', fc.oneof(negative, fc.constant(Number.NaN))))
-    it('potenza sopra 1000 Wp o infinita (issue #19)', () =>
-      fuori('panelPowerWp', fc.oneof(
-        fc.double({ min: MAX_PANEL_POWER_WP, minExcluded: true, noNaN: true }),
+    it('potenza negativa, NaN o −∞', () =>
+      fuori('peakPowerWp', fc.oneof(negative, fc.constantFrom(Number.NaN, -Infinity))))
+    it('potenza sopra 1 MWp o +∞ (issue #98)', () =>
+      fuori('peakPowerWp', fc.oneof(
+        fc.double({ min: MAX_PEAK_POWER_WP, minExcluded: true, noNaN: true }),
         fc.constant(Infinity),
-      )))
-    it('più di 1000 pannelli (issue #19)', () =>
-      fuori('panelCount', fc.oneof(
-        fc.integer({ min: MAX_PANEL_COUNT + 1 }),
-        fc.double({ min: 2 ** 53, noNaN: true, noDefaultInfinity: true }),
       )))
     it('perdite fuori da [0, 100) o NaN', () =>
       fuori('systemLossPct', fc.oneof(
@@ -198,26 +187,29 @@ describe('simulateYear (proprietà)', () => {
   })
 
   // Issue #19 (prima un `it.fails`): Infinity era accettata e dava NaN (Infinity × 0 di notte) e non c'era
-  // limite superiore. Ora il motore accetta al massimo MAX_PANEL_POWER_WP (1000 Wp) e MAX_PANEL_COUNT (1000).
-  describe('limiti superiori dell\'impianto (issue #19)', () => {
-    const base: PvSystem = { tiltDeg: 30, azimuthDeg: 180, panelCount: 10, panelPowerWp: 400 }
+  // limite superiore. Con la #98 il motore riceve la potenza totale e accetta al massimo MAX_PEAK_POWER_WP
+  // (1 MWp, prodotto dei due limiti della #19: 1000 pannelli × 1000 Wp).
+  describe('limite superiore dell\'impianto (issue #19, #98)', () => {
+    const base: PvSystem = { tiltDeg: 30, azimuthDeg: 180, peakPowerWp: 4000 }
     const tmy = CITIES[0].tmy
 
-    it('i limiti valgono 1000 Wp e 1000 pannelli (decisione del PO del 12/11/2026)', () => {
-      expect(MAX_PANEL_POWER_WP).toBe(1000)
-      expect(MAX_PANEL_COUNT).toBe(1000)
+    it('il limite vale 1 MWp (decisione del PO del 10/12/2026)', () => {
+      expect(MAX_PEAK_POWER_WP).toBe(1_000_000)
     })
 
-    it.each([Infinity, 1000.0001, 1e300])('potenza di un pannello %s Wp → RangeError', (p) => {
-      expect(() => simulateYear(tmy, { ...base, panelPowerWp: p })).toThrow(RangeError)
+    it.each([Infinity, -Infinity, Number.NaN, -1, 1_000_000.0001, 1e300])('potenza %s Wp → RangeError', (p) => {
+      expect(() => simulateYear(tmy, { ...base, peakPowerWp: p })).toThrow(RangeError)
     })
 
-    it.each([1001, 1e300])('%s pannelli → RangeError', (n) => {
-      expect(() => simulateYear(tmy, { ...base, panelCount: n })).toThrow(RangeError)
+    it('accetta 0 Wp (produzione nulla)', () => {
+      const r = simulateYear(tmy, { ...base, peakPowerWp: 0 })
+      expect(r.annualKwh).toBe(0)
+      expect(r.peakPowerKwp).toBe(0)
     })
 
-    it('accetta esattamente 1000 Wp e 1000 pannelli con un risultato finito', () => {
-      const r = simulateYear(tmy, { ...base, panelPowerWp: 1000, panelCount: 1000 })
+    it('accetta esattamente 1 MWp con un risultato finito', () => {
+      const r = simulateYear(tmy, { ...base, peakPowerWp: MAX_PEAK_POWER_WP })
+      expect(r.peakPowerKwp).toBe(1000)
       expect(Number.isFinite(r.annualKwh) && r.annualKwh > 0).toBe(true)
       r.monthlyKwh.forEach((k) => expect(Number.isFinite(k)).toBe(true))
       r.hourlyAcPowerW.forEach((w) => expect(Number.isFinite(w)).toBe(true))

@@ -38,6 +38,7 @@ export function includedItems(usesHorizon: boolean, yearMin: number, yearMax: nu
     'La luce riflessa via dal vetro dei pannelli, che aumenta quando il sole colpisce i pannelli di striscio, cioè molto di lato o quasi radente (modello di Martin e Ruiz).',
     'La temperatura dei pannelli, che dipende dal sole, dall\'aria e dal vento (modello di Faiman): più sono caldi, meno producono. Il calcolo considera pannelli ben ventilati, con aria che circola dietro.',
     'Il rendimento dei pannelli al variare della luce e della temperatura, per pannelli in silicio cristallino, i più diffusi (modello di Huld, 2011).',
+    'La potenza dell\'impianto in kWp: a parità di tutto il resto, la produzione è proporzionale alla potenza totale. Numero e potenza dei pannelli, se li indichi nelle opzioni avanzate, servono solo a calcolarla.',
     `Le perdite di sistema: la percentuale che scegli (PVGIS suggerisce ${formatNumber(DEFAULT_SYSTEM_LOSS_PCT)} %) viene tolta allo stesso modo dalla produzione di ogni ora. Rappresenta in blocco ciò che il calcolo non descrive una per una, come inverter, cavi, sporcizia e piccole differenze tra un pannello e l'altro.`,
   ]
 }
