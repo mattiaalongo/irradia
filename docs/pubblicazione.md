@@ -184,7 +184,7 @@ di anteprima per versione (`preview_urls: false`). Dopo il primo deploy, in *Wor
 4. **Pagine documento, dopo il primo deploy che le contiene (PR 3 della fase 6)**, a mano:
    - nel browser, con la password: dal piè di pagina apri **«Informativa sulla privacy»** e
      **«Licenze»**. Ognuna deve aprirsi **in una nuova scheda** (l'app resta aperta con i valori
-     inseriti), con l'aspetto «Strumento» (D9c), il nome del titolare e l'email di contatto
+     inseriti), con l'aspetto dell'app (intestazione sul cielo, carattere Figtree; #97), il nome del titolare e l'email di contatto
      scritti per intero (nessun testo tra `%`), e la pagina delle licenze deve elencare React,
      React DOM, scheduler, Leaflet, Vite, Rolldown e i caratteri;
    - senza password (sostituisci l'indirizzo):

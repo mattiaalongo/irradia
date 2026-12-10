@@ -1,65 +1,58 @@
+@import "../palette.css";
+
 /*
  * Stile delle pagine documento statiche (`informativa.html`, `licenze.html`; fase 6, PR 3,
- * issue #77, decisione D9c: sempre nell'aspetto A «Strumento»).
+ * issue #77, D9c; nell'aspetto unico «Giornata di sole» dalla #97, variante C approvata dal PO:
+ * intestazione sul cielo, testo su carta calma).
  *
  * Vincoli:
  * - Nessun JavaScript nelle pagine: questo file è citato con un `<link rel="stylesheet">`
  *   nell'HTML, che Vite trasforma in un file CSS con impronta senza aggiungere script
  *   (controllato dopo la build da `scripts/check-document-pages.ts`).
- * - Caratteri solo dai file locali di `src/assets/fonts/` (mai da CDN). Ogni `.woff2` emesso
- *   deve avere la sua licenza nella pagina delle licenze (`scripts/licence-page.ts`), altrimenti
- *   la build fallisce.
- * - Colori e caratteri sono i valori dell'ex aspetto A «Strumento», conservati qui fino alla #97
- *   (pagine documento nell'aspetto unico). Non si importa `src/index.css`: porterebbe nelle pagine
- *   tutto lo stile dell'app per usare dieci variabili.
+ * - Colori e carattere vengono SOLO da `src/palette.css` (la stessa dell'app, importata sopra):
+ *   nessun colore letterale qui, salvo in `@media print`. Si importa la palette e non `index.css`,
+ *   che porterebbe nelle pagine tutto lo stile dell'app (selettori `header`, `main` in conflitto).
+ * - Senza script le pagine seguono il tema del sistema (`prefers-color-scheme` nella palette).
+ * - Il carattere è solo il file locale di `src/assets/fonts/` (mai da CDN); la sua licenza sta
+ *   nella pagina delle licenze (`scripts/licence-page.ts`), altrimenti la build fallisce.
+ * - Il cielo (sfumatura --sky-top → --sky-bot, bordo inferiore arrotondato come `main::before`
+ *   dell'app) copre solo l'intestazione; è un elemento della griglia del `body`, senza `100vw`,
+ *   così non c'è scorrimento orizzontale. Contrasto del testo sul cielo misurato contro
+ *   l'estremo peggiore (--ink2 scuro su --sky-bot, 4,57:1).
  */
-
-@font-face { font-family: 'Barlow'; font-weight: 400; font-style: normal; font-display: swap; src: url('../assets/fonts/barlow-latin-400-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Barlow'; font-weight: 600; font-style: normal; font-display: swap; src: url('../assets/fonts/barlow-latin-600-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Barlow Semi Condensed'; font-weight: 600; font-style: normal; font-display: swap; src: url('../assets/fonts/barlow-semi-condensed-latin-600-normal.woff2') format('woff2'); }
-
-:root {
-  color-scheme: light dark;
-  --font: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-num: 'Barlow Semi Condensed', 'Barlow', system-ui, sans-serif;
-  --paper: #eceff3;
-  --sheet: #f7f8fa;
-  --ink: #101c33;
-  --ink2: #46536a;
-  --hair: #cdd4de;
-  --link: #1d3764;
-  --focus-ring: var(--ink);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #0d1522; --sheet: #141f31;
-    --ink: #e6ecf5; --ink2: #a3b0c4;
-    --hair: #26354d;
-    --link: #9fb8ee;
-  }
-}
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 
+/* Griglia a tre colonne come `main` dell'app: colonna di lettura di ~70 caratteri a 17 px (45rem),
+   bordi di almeno 16 px anche a 320 px. Il cielo è `body::before` sulla riga dell'intestazione. */
 body {
   margin: 0;
-  /* Colonna di lettura: ~70 caratteri a 17 px (45rem meno i margini); bordi di almeno 16 px anche a 320 px. */
-  padding: 24px 16px 40px;
+  padding: 0 0 40px;
+  display: grid;
+  grid-template-columns: minmax(16px, 1fr) minmax(0, 45rem) minmax(16px, 1fr);
+  align-content: start;
   background: var(--paper);
   color: var(--ink);
-  font: 400 17px/1.55 var(--font);
+  font: 400 17px/1.6 var(--font);
 }
-
-header, main, body > footer { max-width: 45rem; margin-inline: auto; }
+body > * { grid-column: 2; min-width: 0; }
+body::before {
+  content: '';
+  grid-column: 1 / -1;
+  grid-row: 1;
+  background: linear-gradient(180deg, var(--sky-top), var(--sky-bot));
+  border-radius: 0 0 40px 40px;
+}
+@media (max-width: 819.98px) { body::before { border-radius: 0 0 28px 28px; } }
 
 h1, h2, h3, p, ul { margin: 0; }
-h1 { font: 600 clamp(32px, 7vw, 44px)/1.05 var(--font-num); letter-spacing: 0.01em; overflow-wrap: anywhere; }
-h2 { font: 600 22px/1.2 var(--font-num); margin-top: 36px; margin-bottom: 10px; overflow-wrap: anywhere; }
+h1 { font: 800 clamp(30px, 6vw, 40px)/1.1 var(--font); letter-spacing: -0.01em; overflow-wrap: anywhere; }
+h2 { font: 700 22px/1.25 var(--font); margin-top: 36px; margin-bottom: 10px; overflow-wrap: anywhere; }
 h3 { font: 600 18px/1.3 var(--font); margin-top: 22px; margin-bottom: 6px; }
 
-header { padding-bottom: 14px; border-bottom: 1px solid var(--ink); margin-bottom: 24px; }
+header { grid-row: 1; padding: 28px 0 24px; }
+main { margin-top: 28px; }
 .updated { margin-top: 8px; color: var(--ink2); font-size: 15px; }
 
 p + p, ul + p, p + ul, h3 + p { margin-top: 10px; }
@@ -69,7 +62,7 @@ li { margin: 6px 0; }
 strong { font-weight: 600; }
 
 /* Riassunto in testa: un riquadro con filetto a sinistra (struttura, non decorazione). */
-.lead { padding: 12px 16px; background: var(--sheet); border: 1px solid var(--hair); border-left: 4px solid var(--ink); border-radius: 4px; }
+.lead { padding: 12px 16px; background: var(--sheet); border: 1px solid var(--hair); border-left: 4px solid var(--bar); border-radius: 4px; }
 
 /* Collegamenti sempre sottolineati (non solo dal colore, WCAG 1.4.1); gli indirizzi lunghi vanno a capo. */
 a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
@@ -95,14 +88,19 @@ pre {
   overflow-wrap: anywhere;
 }
 
-/* Alto contrasto forzato: il sistema decide i colori; restano filetti e riquadri visibili. */
+/* Alto contrasto forzato: niente cielo (il sistema decide i colori); restano filetti e riquadri visibili. */
 @media (forced-colors: active) {
-  header { border-bottom-color: CanvasText; }
+  body::before { display: none; }
   body > footer, .lead, pre { border-color: CanvasText; }
   .lead { border-left-color: CanvasText; }
 }
 
+/* Stampa: carta bianca, testo nero, niente cielo. */
 @media print {
-  body { padding: 0; background: #fff; color: #000; }
+  body { display: block; padding: 0; background: #fff; color: #000; }
+  body::before { display: none; }
+  header { padding: 0 0 16px; }
+  main { margin-top: 0; }
+  .updated, body > footer { color: #000; }
   a { color: #000; }
 }

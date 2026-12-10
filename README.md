@@ -172,7 +172,7 @@ Economic estimates (costs, savings) are intentionally out of scope for now.
   independent project, not affiliated with or endorsed by the European
   Commission.
 - **Map:** © OpenStreetMap contributors.
-- **Fonts:** Barlow, Barlow Semi Condensed and Figtree (SIL Open Font License 1.1).
+- **Fonts:** Figtree (SIL Open Font License 1.1).
 - **Details and licences of third-party material:**
   [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 - **Scientific references:**

@@ -54,10 +54,10 @@ describe('renderLicences', () => {
     const html = renderLicences({
       packages: [mit],
       toolRuntime: [{ ...mit, name: 'Vite (codice di supporto nel JS)' }],
-      fonts: [{ family: 'Barlow', files: [], identifier: 'OFL-1.1', text: 'SIL OPEN FONT LICENSE' }],
+      fonts: [{ family: 'Figtree', files: [], identifier: 'OFL-1.1', text: 'SIL OPEN FONT LICENSE' }],
     })
     expect(html.indexOf('pkg 1.0.0')).toBeLessThan(html.indexOf('Vite'))
-    expect(html.indexOf('Vite')).toBeLessThan(html.indexOf('Carattere Barlow'))
+    expect(html.indexOf('Vite')).toBeLessThan(html.indexOf('Carattere Figtree'))
   })
 
   it('rifiuta una licenza non ammessa', () => {
@@ -121,10 +121,7 @@ describe('parseLicenceJson', () => {
 
 describe('fontsInBundle', () => {
   it('restituisce le famiglie emesse, nell\'ordine della tabella', () => {
-    expect(fontsInBundle(['figtree-latin-wght-normal.woff2', 'barlow-latin-400-normal.woff2'], FONT_SOURCES)).toEqual([
-      'Barlow',
-      'Figtree',
-    ])
+    expect(fontsInBundle(['figtree-latin-wght-normal.woff2'], FONT_SOURCES)).toEqual(['Figtree'])
   })
 
   it('rifiuta un carattere sconosciuto', () => {
@@ -132,7 +129,7 @@ describe('fontsInBundle', () => {
   })
 
   it('rifiuta un nome con impronta (se Rolldown non desse il nome originale)', () => {
-    expect(() => fontsInBundle(['barlow-latin-400-normal-qiz4-Cze.woff2'], FONT_SOURCES)).toThrow(LicencePageError)
+    expect(() => fontsInBundle(['figtree-latin-wght-normal-D_ZTVpCC.woff2'], FONT_SOURCES)).toThrow(LicencePageError)
   })
 })
 

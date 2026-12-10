@@ -171,8 +171,6 @@ test.describe('percorsi e risposte delle pagine documento', () => {
         'scheduler',
         'Vite (codice di supporto nel JS)',
         'Rolldown (codice di supporto nel JS)',
-        'Carattere Barlow',
-        'Carattere Barlow Semi Condensed',
         'Carattere Figtree',
       ].sort(),
     )
@@ -329,3 +327,168 @@ for (const width of [360, 390, 412]) {
     expect(m[0]).toBeLessThanOrEqual(m[1])
   })
 }
+
+// ---------------------------------------------------------------------------------------------
+// Pagine documento nell'aspetto unico (#97): colori della palette condivisa, intestazione sul cielo
+// (variante C), carattere Figtree. I contrasti si misurano sui colori calcolati dal browser.
+// ---------------------------------------------------------------------------------------------
+
+/** Variabile CSS di :root risolta in colore calcolato (`rgb(...)`). */
+const variabile = (page: import('@playwright/test').Page, nome: string): Promise<string> =>
+  page.evaluate((v) => {
+    const e = document.createElement('i')
+    e.style.color = `var(${v})`
+    document.body.appendChild(e)
+    const c = getComputedStyle(e).color
+    e.remove()
+    return c
+  }, nome)
+
+/**
+ * Sfondi possibili di un elemento delle pagine documento. Regole contro i verdi falsi:
+ * - nessun antenato (elemento compreso) può avere un `background-image`: sarebbe una sfumatura
+ *   sconosciuta e il colore pieno sotto di essa non dice nulla;
+ * - l'intestazione sta sul cielo (`body::before`): la sfumatura calcolata deve essere ESATTAMENTE
+ *   `linear-gradient(180deg, --sky-top, --sky-bot)` e si restituiscono i DUE estremi;
+ * - mai ripiegare sul colore del corpo: se non si trova uno sfondo pieno si fallisce.
+ */
+async function fondiDocumento(page: import('@playwright/test').Page, el: Locator): Promise<string[]> {
+  const top = await variabile(page, '--sky-top')
+  const bot = await variabile(page, '--sky-bot')
+  return el.evaluate(
+    (n, [t, b]) => {
+      const opaco = (c: string) => !/rgba?\(.*,\s*0\)$/.test(c) && c !== 'transparent'
+      const sulCielo = n.closest('body > header') !== null
+      if (sulCielo) {
+        const img = getComputedStyle(document.body, '::before').backgroundImage
+        // Il browser omette `180deg` (è il valore predefinito): si accettano solo queste due forme.
+        const atteso = `linear-gradient(${t}, ${b})`
+        if (img !== atteso && img !== `linear-gradient(180deg, ${t}, ${b})`) throw new Error(`sfumatura del cielo inattesa: ${img} (attesa ${atteso})`)
+        if (getComputedStyle(document.body, '::before').content === 'none') throw new Error('cielo assente')
+        for (let e: Element | null = n; e && e !== document.body; e = e.parentElement) {
+          if (getComputedStyle(e).backgroundImage !== 'none') throw new Error(`sfumatura su ${e.tagName}.${e.className}`)
+          if (opaco(getComputedStyle(e).backgroundColor)) throw new Error(`sfondo pieno su ${e.tagName} che copre il cielo`)
+        }
+        return [t, b]
+      }
+      for (let e: Element | null = n; e; e = e.parentElement) {
+        if (getComputedStyle(e).backgroundImage !== 'none') throw new Error(`sfumatura inattesa su ${e.tagName}.${e.className}`)
+        const bg = getComputedStyle(e).backgroundColor
+        if (opaco(bg)) return [bg]
+      }
+      throw new Error('nessuno sfondo pieno trovato')
+    },
+    [top, bot],
+  )
+}
+
+const VARIABILI_PALETTE = ['--paper', '--sheet', '--ink', '--ink2', '--hair', '--link', '--sky-top', '--sky-bot', '--focus-ring', '--bar'] as const
+
+test.describe('pagine documento: aspetto unico', () => {
+  for (const { path } of PAGINE) {
+    for (const scheme of SCHEMI) {
+      test(`${path} (${scheme}): contrasti di titoli, testo, secondario, collegamenti, code, pre, .lead, .licence-id, piè di pagina`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: scheme })
+        for (const larghezza of [1280, 360]) {
+          await page.setViewportSize({ width: larghezza, height: 800 })
+          await page.goto(path)
+          const sotto: string[] = []
+          const selettori = [
+            'h1', 'h2', 'h3', '.updated', 'main p', 'main li', '.lead', '.lead strong', '.licence-id', 'pre', 'code',
+            'body > footer p', 'body > footer a', 'main a',
+          ]
+          let visti = 0
+          for (const sel of selettori) {
+            for (const el of await page.locator(sel).all()) {
+              visti++
+              const fg = await colore(el)
+              for (const bg of await fondiDocumento(page, el)) {
+                const c = contrasto(fg, bg)
+                if (c < 4.5) sotto.push(`${sel} (${larghezza}px): ${c.toFixed(2)} < 4,5`)
+              }
+            }
+          }
+          expect(visti).toBeGreaterThan(5)
+          // Il testo secondario sul cielo è il caso più stretto (4,57:1 nel tema scuro): deve esistere in /informativa.
+          if (path === '/informativa') {
+            const upd = page.locator('.updated')
+            await expect(upd).toHaveCount(1)
+            expect((await fondiDocumento(page, upd)).length).toBe(2)
+          }
+          expect(sotto).toEqual([])
+          // Strutture non testuali (WCAG 1.4.11): filetto a sinistra di .lead e anello di focus ≥ 3:1.
+          // Il --hair dei bordi dei riquadri e del piè di pagina è decorativo (come nell'app) e non si misura.
+          const lead = page.locator('.lead').first()
+          const [bordo, fondo] = await lead.evaluate((x) => [getComputedStyle(x).borderLeftColor, getComputedStyle(document.body).backgroundColor])
+          expect(contrasto(bordo, fondo), `filetto del riquadro (${scheme})`).toBeGreaterThanOrEqual(3)
+          await page.keyboard.press('Tab')
+          const anello = await page.locator(':focus').evaluate((x) => getComputedStyle(x).outlineColor)
+          for (const bg of await fondiDocumento(page, page.locator(':focus'))) {
+            expect(contrasto(anello, bg), `anello di focus (${scheme}, ${larghezza}px)`).toBeGreaterThanOrEqual(3)
+          }
+        }
+      })
+
+      test(`${path} (${scheme}): variabili della palette uguali a quelle dell'app`, async ({ page, pvgis }) => {
+        await page.emulateMedia({ colorScheme: scheme })
+        await orologioFermo(page)
+        await avvio(page, pvgis)
+        const app: string[] = []
+        for (const v of VARIABILI_PALETTE) app.push(await variabile(page, v))
+        await page.goto(path)
+        const doc: string[] = []
+        for (const v of VARIABILI_PALETTE) doc.push(await variabile(page, v))
+        expect(doc).toEqual(app)
+        // Il tema è davvero quello richiesto (nessun valore vuoto o rimasto di un altro tema).
+        expect(new Set(doc).size).toBeGreaterThan(5)
+        const ink = await variabile(page, '--ink')
+        expect(contrasto(ink, await variabile(page, '--paper'))).toBeGreaterThan(10)
+      })
+
+      test(`${path} (${scheme}): a 320 px nessuno scorrimento orizzontale e un solo main e h1`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: scheme })
+        await page.setViewportSize({ width: 320, height: 640 })
+        await page.goto(path)
+        await expect(page.getByRole('main')).toHaveCount(1)
+        await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+        const m = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth])
+        expect(m[0]).toBeLessThanOrEqual(m[1])
+      })
+    }
+
+    test(`${path}: alto contrasto forzato senza cielo, stampa su carta bianca con testo nero`, async ({ page }) => {
+      await page.emulateMedia({ forcedColors: 'active' })
+      await page.goto(path)
+      const forzato = await page.evaluate(() => {
+        const b = getComputedStyle(document.body, '::before')
+        return { display: b.display, img: b.backgroundImage }
+      })
+      expect(forzato.display === 'none' || forzato.img === 'none').toBe(true)
+      await page.emulateMedia({ forcedColors: 'none', media: 'print', colorScheme: 'dark' })
+      const stampa = await page.evaluate(() => {
+        const b = getComputedStyle(document.body, '::before')
+        return {
+          sfondo: getComputedStyle(document.body).backgroundColor,
+          testo: getComputedStyle(document.body).color,
+          cielo: b.display === 'none' || b.backgroundImage === 'none',
+          h1: getComputedStyle(document.querySelector('h1')!).color,
+        }
+      })
+      expect(stampa.sfondo).toBe('rgb(255, 255, 255)')
+      expect(stampa.testo).toBe('rgb(0, 0, 0)')
+      expect(stampa.cielo).toBe(true)
+      expect(contrasto(stampa.h1, stampa.sfondo)).toBeGreaterThanOrEqual(7)
+    })
+  }
+
+  test('il cercatore dello sfondo fallisce su una sfumatura qualunque (no verde falso)', async ({ page }) => {
+    await page.goto('/informativa')
+    // Una sfumatura diversa sul cielo.
+    await page.addStyleTag({ content: 'body::before { background: linear-gradient(180deg, #000, #fff) !important; }' })
+    await expect(fondiDocumento(page, page.locator('.updated'))).rejects.toThrow(/sfumatura del cielo inattesa/)
+    // Una sfumatura sull'elemento di una pagina qualunque.
+    await page.goto('/licenze')
+    await page.addStyleTag({ content: 'main { background-image: linear-gradient(#000, #fff); }' })
+    await expect(fondiDocumento(page, page.locator('main h2').first())).rejects.toThrow(/sfumatura inattesa/)
+  })
+})
