@@ -61,10 +61,9 @@ async function punta(page: Page) {
   return { x: b.x + 14, y: b.y + 37 }
 }
 /**
- * Punta del marcatore RELATIVA al centro della mappa in quel momento. Dal #94 la mappa sta sotto la scena e,
- * quando in «Risultati» compare la riga di stato («Scarico l'anno tipo…», subito dopo ogni cambio di
- * posizione), tutta la pagina sotto la scena scende di 54 px (difetto segnalato nel rapporto): le posizioni
- * nella finestra non sono confrontabili fra due istanti, quelle relative alla mappa sì.
+ * Punta del marcatore RELATIVA al centro della mappa in quel momento. Dal #101 la riga di stato («Scarico
+ * l'anno tipo…») ha uno spazio sempre riservato e la pagina non scende più al cambio di posizione; la misura
+ * relativa resta comunque più robusta (non dipende da scorrimento né da altri spostamenti della scena).
  */
 async function puntaRel(page: Page) {
   const p = await punta(page)

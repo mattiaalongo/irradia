@@ -29,7 +29,9 @@ export interface PageParts {
   /** Proprietà della sezione «Risultati» (riferimento per il focus dopo «Riprova», aria-busy). */
   readonly resultsRef: Ref<HTMLElement>
   readonly resultsBusy: boolean
-  /** Messaggi di download/errore, pulsante «Riprova», errore del motore. */
+  /** Riga «Scarico…» oppure errore di PVGIS (mai insieme): sta nello spazio di una riga sempre riservato (#101). */
+  readonly status: ReactNode
+  /** Pulsante «Riprova» ed errore del motore. */
   readonly messages: ReactNode
   /** true se ci sono risultati da mostrare (`total` e `details` hanno senso). */
   readonly hasResults: boolean
@@ -51,6 +53,8 @@ function layout(p: PageParts): ReactNode {
         <div className="scene-main">
           <PanelPreview tiltDeg={p.tiltDeg} azimuthDeg={p.azimuthDeg} />
           <section className="results" aria-label="Risultati" ref={p.resultsRef} tabIndex={-1} aria-busy={p.resultsBusy}>
+            {/* Spazio di una riga sempre presente (#101): vuoto, senza ruolo né aria-live né focus. */}
+            <div className="results-status">{p.status}</div>
             {p.messages}
             {p.hasResults && <StaleResults stale={p.stale}>{p.total}</StaleResults>}
           </section>
