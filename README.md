@@ -12,7 +12,7 @@ weather data. No AI and no opaque statistical model is used in the calculation.
 
 ## What it does
 
-Pick a location on the map (or type the coordinates). Set the panels' tilt and
+Pick a location on the map, type the coordinates, or tap **"Usa posizione corrente"** ("Use current location") to use the device's position: the browser asks for permission and the position is never stored. Set the panels' tilt and
 orientation with angle-shaped dials. Enter the total power of the system in kWp (or,
 under advanced options, the number of panels and their power) and the system losses. The app shows the estimated **annual energy (kWh)** and a
 **month-by-month chart**, and updates instantly as you move a control.
@@ -151,7 +151,7 @@ Done:
 - sun position;
 - PVGIS data, including terrain shading;
 - production model, validated against PVGIS;
-- interface with chart, map and two visual styles;
+- interface with chart, map, light/dark theme switch and the device's current location;
 - online deployment on Cloudflare Workers, deployed automatically after each merge.
 
 A **private demonstration site** exists. It is protected by a shared password and is

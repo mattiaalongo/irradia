@@ -4,7 +4,7 @@
  * Worker deve garantire a chiunque arrivi:
  * - pagina, file statico e indirizzo di un'altra cartella senza password → 401 con `WWW-Authenticate`
  *   (anche i file statici sono protetti: `run_worker_first`), `X-Robots-Tag`, CSP, `nosniff`,
- *   nessun `Set-Cookie`;
+ *   nessun `Set-Cookie`, `Permissions-Policy` con solo `geolocation=(self)` concesso;
  * - `/robots.txt` → 200, "Disallow: /", stesse intestazioni, nessun cookie.
  * **Nessuna password** (non è mai in CI) e **nessuna chiamata a PVGIS** (senza password il Worker
  * non inoltra nulla). L'indirizzo non viene stampato: i log di una CI pubblica sono pubblici.
@@ -27,12 +27,29 @@ export function normalizeBaseUrl(raw: string | undefined): string {
   return url.origin
 }
 
+/**
+ * Permissions-Policy attesa (#99): solo la geolocalizzazione è concessa alla pagina stessa, il resto
+ * resta vietato. Confronto per direttiva e senza ordine (non sulla stringa intera): un cambio di ordine
+ * nel Worker non fa fallire il deploy, mentre una direttiva diversa, mancante o in più sì.
+ */
+export const EXPECTED_PERMISSIONS_DIRECTIVES = ['camera=()', 'microphone=()', 'geolocation=(self)', 'payment=()', 'usb=()'] as const
+
+function permissionsPolicyProblems(label: string, headers: Headers): string[] {
+  const value = headers.get('permissions-policy')
+  if (value === null) return [`${label}: manca Permissions-Policy.`]
+  const found = value.split(',').map((part) => part.trim().replace(/\s+/g, '')).filter((part) => part !== '').sort()
+  const expected = [...EXPECTED_PERMISSIONS_DIRECTIVES].sort()
+  if (found.length === expected.length && found.every((part, i) => part === expected[i])) return []
+  return [`${label}: Permissions-Policy diversa da quella attesa (${EXPECTED_PERMISSIONS_DIRECTIVES.join(', ')}).`]
+}
+
 /** Intestazioni che devono esserci su **ogni** risposta del sito (compresi 401 e robots.txt). */
 function commonProblems(label: string, headers: Headers): string[] {
   const problems: string[] = []
   if (!/noindex/i.test(headers.get('x-robots-tag') ?? '')) problems.push(`${label}: manca X-Robots-Tag con noindex.`)
   if (!(headers.get('content-security-policy') ?? '').includes("default-src 'self'")) problems.push(`${label}: manca la Content-Security-Policy.`)
   if ((headers.get('x-content-type-options') ?? '').toLowerCase() !== 'nosniff') problems.push(`${label}: manca X-Content-Type-Options: nosniff.`)
+  problems.push(...permissionsPolicyProblems(label, headers))
   if (headers.has('set-cookie')) problems.push(`${label}: la risposta imposta un cookie (il sito non ne usa).`)
   return problems
 }

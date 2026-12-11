@@ -24,11 +24,11 @@ const PAGE = readFileSync(`${ROOT}informativa.html`, 'utf8')
 /**
  * Data dell'ultima approvazione del PO del testo (anche scritta nella pagina: «Ultimo aggiornamento»).
  * Approvazioni: 08/12/2026 (testo iniziale, #77); 09/12/2026 (un solo aspetto, voce `irradia.look`
- * cancellata e non più salvata, #94).
+ * cancellata e non più salvata, #94); 11/12/2026 (posizione del dispositivo, «Usa posizione corrente», #99).
  */
-const APPROVED_ON = '9 dicembre 2026'
+const APPROVED_ON = '11 dicembre 2026'
 /** SHA-256 del testo approvato (vedi `normalizedText`). */
-const APPROVED_SHA256 = '8d746a116f5542685b904fb0a31ae5ebfb217d33db68e24a9b6f0e7f9ad8d01e'
+const APPROVED_SHA256 = '5c7bea2c09f753c921753ddcb29350468d4fb81c3dd9449f9a35a619d76ca5b1'
 
 /** Testo visibile: commenti e `<head>` tolti, blocchi separati da uno spazio, tag in linea tolti, spazi compressi. */
 function normalizedText(html: string): string {

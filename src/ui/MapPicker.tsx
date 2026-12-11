@@ -14,6 +14,7 @@ import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import './map.css' // dopo il CSS di Leaflet: vedi il commento in map.css
 import { useEffect, useRef, useState } from 'react'
+import type { DeviceFix } from './geolocation'
 import {
   MAP_INITIAL_CENTER,
   MAP_INITIAL_ZOOM,
@@ -36,6 +37,12 @@ export interface MapPickerProps {
   longitude: number
   /** Le due coordinate insieme: un solo aggiornamento dello stato, quindi un solo download. */
   onChange: (latitude: number, longitude: number) => void
+  /**
+   * Posizione del dispositivo appena applicata (#99): punto già arrotondato e lato del riquadro. La
+   * mappa si centra lì una volta (`fitBounds`, zoom al massimo 17); se è nascosta (telefono, mappa
+   * chiusa) lo fa quando compare, finché `focusAt` non torna `null` (la posizione è stata cambiata).
+   */
+  focusAt?: DeviceFix | null
 }
 
 export const MAP_LABEL =
@@ -60,7 +67,7 @@ const PIN_ICON = L.divIcon({
 const prefersReducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export default function MapPicker({ latitude, longitude, onChange }: MapPickerProps) {
+export default function MapPicker({ latitude, longitude, onChange, focusAt = null }: MapPickerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
   const markerRef = useRef<L.Marker | null>(null)
@@ -69,6 +76,12 @@ export default function MapPicker({ latitude, longitude, onChange }: MapPickerPr
   useEffect(() => {
     latest.current = { latitude, longitude, onChange }
   })
+
+  // Centratura sul dispositivo ancora da fare (vuota dopo averla fatta o se la posizione è cambiata).
+  const pendingFocus = useRef<DeviceFix | null>(null)
+  const applyFocus = useRef(() => {})
+  // Ultimo punto del marcatore visto con la mappa visibile: se cambia a mappa nascosta, al ritorno si centra lì.
+  const lastSeen = useRef<L.LatLng | null>(null)
 
   // Il messaggio vale solo finché la posizione resta quella in cui è comparso: appena cambia
   // (clic valido, campi, slider) sparisce da solo, senza timer né effetti.
@@ -116,9 +129,34 @@ export default function MapPicker({ latitude, longitude, onChange }: MapPickerPr
       map.setMinZoom(Math.min(map.getBoundsZoom(AREA_BOUNDS, true), MAP_MAX_ZOOM))
     }
     // Contenitore nascosto e poi mostrato (telefono), rotazione, ridimensionamento.
+    // Centra sul dispositivo (#99): solo con la mappa visibile (dimensione > 0), una volta sola.
+    applyFocus.current = () => {
+      const fix = pendingFocus.current
+      // Dimensione vera del contenitore (quella che Leaflet ha in memoria resta quella di prima se la mappa
+      // era nascosta): con la mappa nascosta si aspetta che compaia.
+      if (!fix || container.clientWidth === 0 || container.clientHeight === 0) return
+      pendingFocus.current = null
+      map.invalidateSize({ animate: false })
+      map.fitBounds(L.latLng(fix.lat, fix.lon).toBounds(fix.boundsSizeM), {
+        maxZoom: 17,
+        animate: !prefersReducedMotion(),
+      })
+    }
     const observer = new ResizeObserver(() => {
       map.invalidateSize()
       fit()
+      applyFocus.current()
+      // Mappa mostrata dopo essere stata nascosta mentre la posizione cambiava (campi, dispositivo): il
+      // marcatore può essere altrove rispetto alla vista vecchia. Senza centratura in attesa, si centra su di lui.
+      const m = markerRef.current
+      if (container.clientWidth > 0 && m) {
+        const at = m.getLatLng()
+        const seen = lastSeen.current
+        if (!pendingFocus.current && (!seen || seen.lat !== at.lat || seen.lng !== at.lng)) {
+          map.setView(at, map.getZoom(), { animate: false })
+        }
+        lastSeen.current = at
+      }
     })
     observer.observe(container)
 
@@ -155,8 +193,17 @@ export default function MapPicker({ latitude, longitude, onChange }: MapPickerPr
     } else {
       marker.setLatLng(at)
     }
+    // Nascosta: la vista in memoria è vecchia; ci pensa l'osservatore quando la mappa compare.
+    if (map.getContainer().clientWidth === 0) return
+    lastSeen.current = at
     if (!map.getBounds().contains(at)) map.panInside(at, { padding: [40, 40], animate: !prefersReducedMotion() })
   }, [latitude, longitude])
+
+  // Dal pulsante «Usa posizione corrente» alla mappa. Dopo l'effetto che sposta il marcatore.
+  useEffect(() => {
+    pendingFocus.current = focusAt
+    applyFocus.current()
+  }, [focusAt])
 
   return (
     <div className="map-picker">

@@ -60,7 +60,8 @@ test('Tab raggiunge la mappa e i suoi pulsanti prima dei campi; le frecce non ca
   await expect(mappa(page)).toBeVisible()
   await page.locator('body').click({ position: { x: 1, y: 1 } })
   // Prima della mappa stanno l'interruttore del tema (#96, un solo arresto) e i due comandi a forma di
-  // angolo della scena: per ciascuno lo slider e il suo campo numerico, quattro arresti di Tab.
+  // angolo della scena: per ciascuno lo slider e il suo campo numerico, quattro arresti di Tab; poi
+  // «Usa posizione corrente» (#99), che sta in cima al gruppo «Posizione», prima della mappa.
   await page.keyboard.press('Tab')
   await expect(page.getByRole('radio', { name: 'Chiaro' })).toBeFocused()
   for (const e of [ETICHETTE.inclinazione, ETICHETTE.azimut]) {
@@ -69,6 +70,8 @@ test('Tab raggiunge la mappa e i suoi pulsanti prima dei campi; le frecce non ca
     await page.keyboard.press('Tab')
     await expect(campo(page, e)).toBeFocused()
   }
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Usa posizione corrente' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(mappa(page)).toBeFocused()
   await page.keyboard.press('ArrowRight')

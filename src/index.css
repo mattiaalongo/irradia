@@ -409,6 +409,18 @@ summary:focus-visible { outline-offset: -3px; }
 .reload-button[aria-disabled='true'] { color: var(--ink2); border-color: var(--ink2); cursor: progress; }
 .results:focus { outline: none; }
 
+/* «Usa posizione corrente» (#99): stessa pillola di «Scegli sulla mappa» (.reload-button: aspetto e anello di
+   focus; con aria-disabled il testo e il bordo passano a --ink2). Sul telefono a tutta larghezza.
+   La riga di stato è sempre presente e riserva 2 righe (nessuno spostamento a riposo, in ricerca o con un
+   messaggio, #101): ogni testo ci sta in 2 righe a 360 px. Colori della palette: --ink2 (secondario) e
+   --error sullo sfondo della pagina (--paper). */
+.device-location { margin-bottom: 12px; }
+.device-button { max-width: 100%; }
+.device-status { margin: 6px 0 0; min-height: 2lh; font-size: 14.5px; line-height: 1.35; color: var(--ink2); overflow-wrap: anywhere; }
+.device-status.is-error { color: var(--error); }
+@media (max-width: 819px) { .device-button { width: 100%; } }
+@media (forced-colors: active) { .device-button[aria-disabled='true'] { color: GrayText; border-color: GrayText; } }
+
 .map-picker { margin-bottom: 14px; }
 .map {
   height: 280px;
