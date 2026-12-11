@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test, type PvgisMock } from './fixtures'
+import { geo, impostaGeo, installaGeo, rispondiErr, rispondiOk, type GeoMode } from './geolocation-stub'
 import { DEBOUNCE_MS, ETICHETTE, MILANO, avvio, campo, impostaPosizione, orologioFermo, totale } from './helpers'
 
 // Stabilità dell'impaginazione (issue #101): mentre una nuova posizione aspetta (0,8 s) o scarica, nulla sotto
@@ -149,3 +150,113 @@ test.describe('scenario dell\'issue: clic sulla mappa a 1280 px', () => {
     confronta('pronto', base, await misura(page))
   })
 })
+
+// ---------------------------------------------------------------------------------------------
+// «Usa posizione corrente» (#99, criterio 8): la riga di stato riserva 2 righe; fra riposo, ricerca e ogni
+// messaggio niente sopra, sotto o accanto si sposta (parametri, pulsante, mappa o «Scegli sulla mappa»,
+// campo latitudine, slider, altezza della pagina) e ogni testo sta in 2 righe senza traboccare.
+// ---------------------------------------------------------------------------------------------
+interface MisureDispositivo {
+  scenaFondo: number
+  params: number
+  bottone: number
+  bottoneH: number
+  riga: number
+  rigaH: number
+  rigaTraboccaDi: number
+  sotto: number
+  lat: number
+  slider: number[]
+  paginaH: number
+}
+
+async function misuraDispositivo(page: Page): Promise<MisureDispositivo> {
+  return page.evaluate(() => {
+    const top = (el: Element | null) => {
+      if (!el) throw new Error('elemento mancante')
+      return el.getBoundingClientRect().top + window.scrollY
+    }
+    const bottone = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Usa posizione corrente')!
+    const riga = document.querySelector('.device-status')!
+    const sotto = document.querySelector('.map-toggle') ?? document.querySelector('.map')
+    const lat = [...document.querySelectorAll('label')].find((l) => l.textContent?.trim().startsWith('Latitudine'))
+    const input = lat ? document.getElementById(lat.htmlFor) : null
+    return {
+      scenaFondo: document.querySelector('.scene')!.getBoundingClientRect().bottom + window.scrollY,
+      params: top(document.querySelector('section.params')),
+      bottone: top(bottone),
+      bottoneH: bottone.getBoundingClientRect().height,
+      riga: top(riga),
+      rigaH: riga.getBoundingClientRect().height,
+      rigaTraboccaDi: riga.scrollHeight - riga.clientHeight,
+      sotto: top(sotto),
+      lat: top(input),
+      slider: [...document.querySelectorAll('input[type="range"]')].map(top),
+      paginaH: document.documentElement.scrollHeight,
+    }
+  })
+}
+
+const CASI_STATO: { nome: string; mode: GeoMode; coords?: object; testo: RegExp }[] = [
+  { nome: 'trovata (30 m)', mode: 'ok', testo: /^Posizione trovata \(precisione circa 30 m\)/ },
+  { nome: 'trovata (precisione 20.000 km, testo più lungo)', mode: 'ok', coords: { accuracy: 20_000_000 }, testo: /^Posizione trovata \(precisione circa 20\.000 km\)/ },
+  { nome: 'negato', mode: 'denied', testo: /^Permesso negato/ },
+  { nome: 'non disponibile', mode: 'unavailable', testo: /^Il dispositivo non trova/ },
+  { nome: 'scaduto', mode: 'timeout', testo: /^La posizione non è arrivata/ },
+  { nome: 'fuori area', mode: 'ok', coords: { latitude: 30.04, longitude: 31.24, accuracy: 30 }, testo: /^Il dispositivo è fuori dall'area/ },
+]
+
+for (const larghezza of LARGHEZZE) {
+  test.describe(`posizione del dispositivo, ${larghezza} px`, () => {
+    test.use({ viewport: { width: larghezza, height: larghezza >= 820 ? 1500 : 900 } })
+
+    test('niente spostamenti fra riposo, ricerca e ogni messaggio; ogni testo in 2 righe', async ({ page, pvgis }, info) => {
+      await installaGeo(page, 'hang')
+      await orologioFermo(page)
+      await avvio(page, pvgis)
+      if (larghezza >= 820) await attendiMappa(page)
+      const base = await misuraDispositivo(page)
+      expect(base.rigaH, 'la riga a riposo riserva almeno 2 righe').toBeGreaterThan(30)
+      const log: string[] = []
+      const controlla = (fase: string, m: MisureDispositivo) => {
+        log.push(`${fase}: riga ${m.riga.toFixed(2)} h ${m.rigaH.toFixed(2)} (trabocca ${m.rigaTraboccaDi}), pagina ${m.paginaH}`)
+        for (const k of ['scenaFondo', 'params', 'bottone', 'bottoneH', 'riga', 'rigaH', 'sotto', 'lat', 'paginaH'] as const) {
+          expect(Math.abs(m[k] - base[k]), `${fase}: ${k} (${base[k].toFixed(2)} → ${m[k].toFixed(2)})`).toBeLessThanOrEqual(TOLLERANZA_PX)
+        }
+        expect(m.slider.length).toBe(base.slider.length)
+        m.slider.forEach((t, i) => expect(Math.abs(t - base.slider[i]), `${fase}: slider ${i}`).toBeLessThanOrEqual(TOLLERANZA_PX))
+        expect(m.rigaTraboccaDi, `${fase}: il testo supera le 2 righe riservate`).toBeLessThanOrEqual(1)
+      }
+      const stato = page.locator('.device-location').getByRole('status')
+      const bottone = page.getByRole('button', { name: 'Usa posizione corrente', exact: true })
+
+      // ricerca
+      await bottone.click()
+      await expect(stato).toHaveText(/^Cerco/)
+      controlla('ricerca', await misuraDispositivo(page))
+
+      // ogni esito, uno dopo l'altro, partendo da una ricerca in sospeso
+      for (const c of CASI_STATO) {
+        await impostaGeo(page, { coords: { latitude: 45.46423, longitude: 9.18998, accuracy: 30, ...(c.coords ?? {}) } })
+        const n = (await geo(page)).pending
+        if (c.mode === 'denied') await rispondiErr(page, n - 1, 1)
+        else if (c.mode === 'unavailable') await rispondiErr(page, n - 1, 2)
+        else if (c.mode === 'timeout') await rispondiErr(page, n - 1, 3)
+        else await rispondiOk(page, n - 1, c.coords)
+        await expect(stato).toHaveText(c.testo)
+        controlla(c.nome, await misuraDispositivo(page))
+        // Sul telefono la mappa è chiusa: il successo non deve spostare nulla anche dopo l'attesa e il download.
+        await bottone.click() // nuova ricerca in sospeso per il caso successivo
+        await expect(stato).toHaveText(/^Cerco/)
+      }
+      // Fine: la posizione cambiata dopo l'ultimo successo riporta il testo a riposo
+      await campo(page, ETICHETTE.lat).fill('45,5')
+      await expect(stato).toHaveText(/^Il browser può chiederti/)
+      controlla('riposo dopo cambio', await misuraDispositivo(page))
+      // Il successo ha mosso la posizione (Milano) e quindi il download: dopo averlo atteso la pagina è ferma.
+      await page.clock.runFor(DEBOUNCE_MS * 2)
+      await info.attach('misure', { body: log.join('\n') })
+      console.log(`[dispositivo ${larghezza}px]\n${log.join('\n')}`)
+    })
+  })
+}
