@@ -331,7 +331,8 @@ describe('worker: intestazioni di sicurezza', () => {
         "font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; " +
         "base-uri 'self'; object-src 'none'; form-action 'none'",
     )
-    expect(PERMISSIONS_POLICY).toBe('camera=(), microphone=(), geolocation=(), payment=(), usb=()')
+    // Geolocalizzazione consentita solo al sito stesso (#99); le altre funzioni restano vietate.
+    expect(PERMISSIONS_POLICY).toBe('camera=(), microphone=(), geolocation=(self), payment=(), usb=()')
   })
 
   it('anche le risposte d\'errore dell\'intermediario (400, 405) hanno le intestazioni del sito', async () => {

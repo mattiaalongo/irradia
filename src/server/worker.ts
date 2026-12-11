@@ -74,10 +74,14 @@ export const CONTENT_SECURITY_POLICY = [
 ].join('; ')
 
 /**
- * Permissions-Policy (W3C, https://www.w3.org/TR/permissions-policy/): l'app non usa nessuna di
- * queste funzioni del dispositivo, quindi nessuna pagina (nemmeno incorniciata) può chiederle.
+ * Permissions-Policy (W3C, https://www.w3.org/TR/permissions-policy/). Fotocamera, microfono,
+ * pagamenti e USB: l'app non li usa, quindi nessuna pagina (nemmeno incorniciata) può chiederli.
+ * Geolocalizzazione `(self)`: dalla #99 l'app la usa, ma solo al tocco di «Usa posizione corrente»
+ * (una richiesta alla volta, mai all'apertura né in continuo: `ui/useDeviceLocation.ts`); `self`
+ * la consente alle sole pagine del sito, non a contenuti di altre origini incorniciati.
+ * `scripts/check-deploy.ts` controlla l'intestazione sul sito pubblicato (`vite preview` non la invia).
  */
-export const PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=(), usb=()'
+export const PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(self), payment=(), usb=()'
 
 /**
  * Intestazioni aggiunte a ogni risposta. **Nessuna `Referrer-Policy`**: le tessere di

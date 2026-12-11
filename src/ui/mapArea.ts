@@ -33,10 +33,16 @@ function formatDeg(x: number): string {
   return formatNumber(x).replace('-', '−')
 }
 
+/**
+ * Intervalli dell'area scritti per l'utente, tra parentesi: «(latitudine 34-72°, longitudine −25-45°)».
+ * Usati dal messaggio della mappa e da quello della posizione del dispositivo (`geolocation.ts`, #99).
+ */
+export const AREA_RANGES_TEXT =
+  `(latitudine ${formatDeg(AREA_MIN_LAT)}-${formatDeg(AREA_MAX_LAT)}°, ` +
+  `longitudine ${formatDeg(AREA_MIN_LON)}-${formatDeg(AREA_MAX_LON)}°)`
+
 /** Messaggio per un clic sulla mappa fuori dall'area coperta. */
-export const OUTSIDE_AREA_MESSAGE =
-  `Punto fuori dall'area coperta (latitudine ${formatDeg(AREA_MIN_LAT)}-${formatDeg(AREA_MAX_LAT)}°, ` +
-  `longitudine ${formatDeg(AREA_MIN_LON)}-${formatDeg(AREA_MAX_LON)}°).`
+export const OUTSIDE_AREA_MESSAGE = `Punto fuori dall'area coperta ${AREA_RANGES_TEXT}.`
 
 /** Vero se il punto è nell'area di lavoro (limiti inclusi). Falso per NaN e ±Infinity. */
 export function isInArea(lat: number, lon: number): boolean {
