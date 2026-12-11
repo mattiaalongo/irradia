@@ -27,6 +27,10 @@ export interface NumberFieldProps {
   step: number
   /** Cifre decimali mostrate nel campo. */
   decimals?: number
+  /** Testo mostrato nel campo per il valore attuale (se manca: `decimals` cifre, virgola italiana). */
+  format?: (value: number) => string
+  /** Massimo di cifre decimali significative accettate nel testo scritto (facoltativo, #98). */
+  maxDecimals?: number
   /** Testo d'aiuto calcolato dal valore (es. il punto cardinale dell'orientamento). */
   hint?: (value: number) => string
   /** `inline`: etichetta a sinistra e campo a destra sulla stessa riga (parametri con slider). */
@@ -35,7 +39,7 @@ export interface NumberFieldProps {
 }
 
 export default function NumberField({
-  label, unit, value, onChange, min, max, step, decimals = 0, hint, layout = 'stacked', children,
+  label, unit, value, onChange, min, max, step, decimals = 0, format, maxDecimals, hint, layout = 'stacked', children,
 }: NumberFieldProps) {
   const id = useId()
   // `null` = il campo mostra il valore attuale; una stringa = l'utente sta scrivendo.
@@ -48,7 +52,7 @@ export default function NumberField({
     if (value !== emitted && draft !== null) setDraft(null)
   }
   const integer = Number.isInteger(step) && decimals === 0
-  const error = draft === null ? null : validationMessage(draft, min, max, integer)
+  const error = draft === null ? null : validationMessage(draft, min, max, integer, maxDecimals)
 
   return (
     <div className={layout === 'inline' ? 'fld fld-inline' : 'fld'}>
@@ -59,12 +63,12 @@ export default function NumberField({
           type="text"
           inputMode={integer ? 'numeric' : 'decimal'}
           autoComplete="off"
-          value={draft ?? value.toFixed(decimals).replace('.', ',')}
+          value={draft ?? (format ? format(value) : value.toFixed(decimals).replace('.', ','))}
           aria-invalid={error !== null}
           onChange={(e) => {
             const text = e.target.value
             setDraft(text)
-            if (validationMessage(text, min, max, integer) === null) {
+            if (validationMessage(text, min, max, integer, maxDecimals) === null) {
               const n = parseDecimal(text)!
               setEmitted(n)
               onChange(n)

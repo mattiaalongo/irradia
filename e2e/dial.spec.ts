@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures'
-import { DEBOUNCE_MS, ETICHETTE, avvio, campo, contrasto, orologioFermo, sincronizza, slider } from './helpers'
+import { DEBOUNCE_MS, ETICHETTE, avvio, campo, contrasto, orologioFermo, sincronizza, slider, apriAvanzate } from './helpers'
 
 // Comandi circolari di inclinazione e orientamento, anteprima del pannello e nuovo aspetto (#56).
 // Geometria dei comandi (src/ui/AngleDial.tsx, viewBox 200 x 200): inclinazione = quarto di cerchio con
@@ -30,15 +30,19 @@ async function clic(page: Page, s: Locator, p: { x: number; y: number }): Promis
 }
 
 test.describe('struttura', () => {
-  test('esattamente 5 slider: latitudine e longitudine non ne hanno', async ({ page, pvgis }) => {
+  test('4 slider con le opzioni avanzate chiuse, 6 con l\'area aperta: latitudine e longitudine non ne hanno', async ({ page, pvgis }) => {
     await orologioFermo(page)
     await avvio(page, pvgis)
-    await expect(page.getByRole('slider')).toHaveCount(5)
+    await expect(page.getByRole('slider')).toHaveCount(4) // inclinazione, orientamento, potenza totale, perdite
+    await expect(slider(page, ETICHETTE.pannelli)).toHaveCount(0)
+    await expect(slider(page, ETICHETTE.potenza)).toHaveCount(0)
+    await apriAvanzate(page)
+    await expect(page.getByRole('slider')).toHaveCount(6)
     await expect(slider(page, ETICHETTE.lat)).toHaveCount(0)
     await expect(slider(page, ETICHETTE.lon)).toHaveCount(0)
     await expect(campo(page, ETICHETTE.lat)).toBeVisible()
     await expect(campo(page, ETICHETTE.lon)).toBeVisible()
-    for (const e of [ETICHETTE.inclinazione, ETICHETTE.azimut, ETICHETTE.pannelli, ETICHETTE.potenza, ETICHETTE.perdite]) {
+    for (const e of [ETICHETTE.inclinazione, ETICHETTE.azimut, ETICHETTE.totale, ETICHETTE.pannelli, ETICHETTE.potenza, ETICHETTE.perdite]) {
       await expect(slider(page, e)).toHaveCount(1)
     }
   })
@@ -317,6 +321,9 @@ test.describe('nessuna richiesta a PVGIS dai parametri dei pannelli', () => {
     await clic(page, tilt(page), puntoTilt(45, 100))
     await campo(page, ETICHETTE.inclinazione).fill('20')
     await campo(page, ETICHETTE.azimut).fill('270')
+    await campo(page, ETICHETTE.totale).fill('7,5')
+    await slider(page, ETICHETTE.totale).press('ArrowRight')
+    await apriAvanzate(page)
     await campo(page, ETICHETTE.pannelli).fill('12')
     await campo(page, ETICHETTE.potenza).fill('500')
     await campo(page, ETICHETTE.perdite).fill('9,5')
@@ -640,6 +647,7 @@ test.describe('aspetto e rete', () => {
       await avvio(page, pvgis)
       await campo(page, ETICHETTE.azimut).fill('359')
       await campo(page, ETICHETTE.inclinazione).fill('90')
+      await apriAvanzate(page)
       await campo(page, ETICHETTE.pannelli).fill('50')
       const m = await page.evaluate(() => ({
         html: [document.documentElement.scrollWidth, document.documentElement.clientWidth],

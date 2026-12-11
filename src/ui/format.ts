@@ -22,6 +22,19 @@ export function formatNumber(x: number, decimals = 0): string {
   })
 }
 
+/**
+ * Potenza in kWp a partire dai watt interi, per l'utente (issue #98): «4,30», «3,045», «35,00»,
+ * «0,10». Due decimali, oppure tre se il terzo non è zero (3,045 kWp = 7 × 435 Wp). Aritmetica
+ * intera, senza passare da un double in kWp: nessun arrotondamento può cambiare una cifra.
+ * Accetta solo interi ≥ 0 sicuri (`Number.isSafeInteger`), altrimenti `RangeError`.
+ */
+export function formatKwp(w: number): string {
+  if (!(Number.isSafeInteger(w) && w >= 0)) throw new RangeError('La potenza deve essere un intero di watt ≥ 0')
+  const thousandths = String(w % 1000).padStart(3, '0')
+  const decimals = thousandths.endsWith('0') ? thousandths.slice(0, 2) : thousandths
+  return `${formatNumber((w - (w % 1000)) / 1000)},${decimals}`
+}
+
 const CARDINALS = ['Nord', 'Nord-Est', 'Est', 'Sud-Est', 'Sud', 'Sud-Ovest', 'Ovest', 'Nord-Ovest'] as const
 
 /**

@@ -15,10 +15,21 @@ export const ETICHETTE = {
   lon: 'Longitudine (Est)',
   inclinazione: 'Inclinazione',
   azimut: 'Orientamento (azimut da Nord)',
+  totale: "Potenza totale dell'impianto",
   pannelli: 'Numero di pannelli',
   potenza: 'Potenza di un pannello',
   perdite: 'Perdite di sistema',
 } as const
+
+/**
+ * Apre l'area «Opzioni avanzate» (numero e potenza dei pannelli, #98) se è chiusa. L'area è un
+ * <details> nativo chiuso a ogni caricamento: i suoi campi si possono toccare solo dopo l'apertura.
+ */
+export async function apriAvanzate(page: Page): Promise<void> {
+  const area = page.locator('details.advanced')
+  if ((await area.getAttribute('open')) === null) await area.locator('summary').click()
+  await expect(area).toHaveAttribute('open', '')
+}
 
 /** Gruppo del totale annuo (etichetta "Produzione stimata in un anno"). */
 export const totale = (page: Page): Locator => page.getByRole('group', { name: 'Produzione stimata in un anno' })

@@ -1,7 +1,5 @@
 import { expect, test } from './fixtures'
-import {
-  DEBOUNCE_MS, ETICHETTE, MILANO, avvio, campo, impostaPosizione, orologioFermo, totale,
-} from './helpers'
+import { DEBOUNCE_MS, ETICHETTE, MILANO, avvio, campo, impostaPosizione, orologioFermo, totale, apriAvanzate } from './helpers'
 
 // Barra fissa del totale annuo (solo telefono, < 820 px): stati, coerenza col totale
 // principale, impaginazione, contrasto, accessibilità. Il selettore data-testid è l'unico
@@ -100,8 +98,9 @@ test.describe('coerenza col totale principale', () => {
       return t.match(/\d{1,3}(?:\.\d{3})*(?= kWh\b)/)?.[0] ?? ''
     }
     const dellaBarra = async () => (await barra(page).innerText()).match(/\d{1,3}(?:\.\d{3})*(?= kWh)/)?.[0] ?? ''
+    await apriAvanzate(page)
     for (const [etichetta, valore] of [
-      [ETICHETTE.pannelli, '37'], [ETICHETTE.potenza, '600'], [ETICHETTE.inclinazione, '10'],
+      [ETICHETTE.totale, '12,5'], [ETICHETTE.pannelli, '37'], [ETICHETTE.potenza, '600'], [ETICHETTE.inclinazione, '10'],
       [ETICHETTE.azimut, '270'], [ETICHETTE.perdite, '3'], [ETICHETTE.pannelli, '1'],
     ] as const) {
       await campo(page, etichetta).fill(valore)

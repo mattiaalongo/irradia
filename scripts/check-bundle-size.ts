@@ -25,8 +25,10 @@ import { gzipSync } from 'node:zlib'
 // gzip di Node (~1 % sotto il numero di Vite); alzato da 82 a 85 il 14/11/2026
 // con il nuovo aspetto (#56, decisione del PO); alzato da 85 a 87 il 14/11/2026
 // con l'aspetto B «Giornata di sole» e il suo interruttore (#56 parte 2, decisione
-// del PO). Per cambiarlo serve il PO.
-export const INITIAL_JS_LIMIT_KB = 87
+// del PO); alzato da 87 a 88 il 10/12/2026 con la potenza totale e le opzioni
+// avanzate (#98: misurati 87,04 kB; decisione del PO: alzare solo se la misura
+// supera 87). Per cambiarlo serve il PO.
+export const INITIAL_JS_LIMIT_KB = 88
 
 /** Attributi di un tag, con nomi in minuscolo; accetta "doppi", 'singoli' o senza apici. */
 function parseAttributes(tag: string): Map<string, string> {

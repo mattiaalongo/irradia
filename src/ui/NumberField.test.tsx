@@ -22,6 +22,11 @@ describe('NumberField', () => {
     expect(html).toContain('aria-invalid="false"')
   })
 
+  it('mostra il testo di `format` per il valore attuale (es. kWp con 2 o 3 decimali)', () => {
+    const html = renderToStaticMarkup(<NumberField {...base} format={() => '3,045'} />)
+    expect(html).toContain('value="3,045"')
+  })
+
   it('con layout "inline" usa la riga etichetta | campo', () => {
     expect(renderToStaticMarkup(<NumberField {...base} layout="inline" />)).toContain('class="fld fld-inline"')
   })

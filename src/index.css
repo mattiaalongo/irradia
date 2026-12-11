@@ -431,3 +431,11 @@ summary:focus-visible { outline-offset: -3px; }
 }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Opzioni avanzate dell'impianto (#98): <details> nativo chiuso; il fieldset dentro non ha il titolo grande dei gruppi. */
+.advanced { margin-top: 18px; border-top: 1px solid var(--hair); }
+.advanced-body legend { font-size: 16px; margin-bottom: 10px; }
+.advanced-body .sl:first-of-type { margin-top: 12px; }
+.advanced-note { margin-top: 14px; display: grid; }
+.advanced-note > p { grid-area: 1 / 1; margin-top: 0; }
+.advanced-note > p[data-inactive] { visibility: hidden; }

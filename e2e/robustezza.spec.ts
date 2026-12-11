@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { DEBOUNCE_MS, ETICHETTE, MILANO, avvio, campo, contrasto, impostaPosizione, orologioFermo, slider, totale } from './helpers'
+import { apriAvanzate, DEBOUNCE_MS, ETICHETTE, MILANO, avvio, campo, contrasto, impostaPosizione, orologioFermo, slider, totale } from './helpers'
 
 // Prove "cattive" del disegno (#56, #94): testo strano nei campi, ridimensionamento, errore di PVGIS con
 // messaggio enorme, barra fissa scura da 64 px.
@@ -62,6 +62,7 @@ test.describe('testo strano nei campi', () => {
     await orologioFermo(page)
     await avvio(page, pvgis)
     const prima = pvgis.count
+    await apriAvanzate(page) // anche i campi dei pannelli, dentro «Opzioni avanzate»
     for (const e of Object.values(ETICHETTE)) {
       for (const testo of STRANI) {
         await campo(page, e).fill(testo)

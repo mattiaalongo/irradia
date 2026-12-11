@@ -30,7 +30,7 @@ test('use_horizon false: nota di riserva e il calcolo prosegue', async ({ page, 
   await expect(page.getByText('profilo del terreno di PVGIS')).toHaveCount(0)
   await expect(page.locator('p.source')).toContainText(/ m s\.l\.m\. Non considera le ombre/)
   await expect(page.getByRole('alert')).toHaveCount(0)
-  const attesa = simulateYear(parsePvgisTmy(j), { tiltDeg: 35, azimuthDeg: 180, panelCount: 10, panelPowerWp: 430, systemLossPct: 14 })
+  const attesa = simulateYear(parsePvgisTmy(j), { tiltDeg: 35, azimuthDeg: 180, peakPowerWp: 4300, systemLossPct: 14 })
   expect(attesa.annualKwh).toBeGreaterThan(0)
   await expect(page.locator('body')).not.toContainText('NaN')
 })

@@ -39,33 +39,25 @@ import { solarPosition } from './solarPosition'
 export const DEFAULT_SYSTEM_LOSS_PCT = 14
 
 /**
- * Potenza di targa massima accettata per un singolo pannello, Wp (decisione del PO del 12/11/2026,
- * issue #19). È un controllo di plausibilità, non un dato fisico: i moduli c-Si più potenti in
- * commercio arrivano a circa 700-770 Wp (formato 210 mm, es. Trina Vertex N TSM-NEG21C.20Q,
- * fascia 735-760 Wp: scheda tecnica trovata con una ricerca il 12/11/2026 ma NON letta, perché il sito
- * del produttore non è raggiungibile dall'ambiente di sviluppo). Il valore è quindi motivato come
- * margine sopra il limite dell'interfaccia (700 Wp, `App.tsx`) e sopra il campo di validità dei
- * coefficienti di Huld (2011), ricavati su moduli c-Si di taglia normale.
+ * Potenza di picco massima accettata per l'impianto, Wp: 1 MWp. Decisione del PO del 10/12/2026
+ * (issue #98): sostituisce i due limiti della #19 (al massimo 1000 pannelli da 1000 Wp, decisione
+ * del PO del 12/11/2026) con il loro prodotto, 1000 × 1000 Wp. È un controllo di plausibilità, non
+ * un dato fisico: 1 MWp supera qualunque tetto di casa ed esclude valori assurdi (es. 1e300) che
+ * porterebbero a risultati infiniti o NaN. La plausibilità del singolo pannello (1-50 pannelli,
+ * 100-700 Wp) resta negli slider dell'interfaccia (`ui/systemPower.ts`).
  */
-export const MAX_PANEL_POWER_WP = 1000
-
-/**
- * Numero massimo di pannelli accettato (decisione del PO del 12/11/2026, issue #19): 1000 pannelli
- * da 1000 Wp fanno 1 MWp, ben oltre qualunque tetto di casa, senza legare il motore al limite degli
- * slider (50 pannelli). Serve a escludere valori assurdi (es. 1e300) che porterebbero a risultati
- * infiniti o NaN.
- */
-export const MAX_PANEL_COUNT = 1000
+export const MAX_PEAK_POWER_WP = 1_000_000
 
 export interface PvSystem {
   /** Inclinazione dei pannelli, gradi: 0 = piatti, 90 = verticali. */
   tiltDeg: number
   /** Azimut verso cui guardano i pannelli, da Nord in senso orario: 180 = Sud, 90 = Est. */
   azimuthDeg: number
-  /** Numero di pannelli. */
-  panelCount: number
-  /** Potenza di targa di un pannello in condizioni STC, W (Wp). */
-  panelPowerWp: number
+  /**
+   * Potenza di picco (di targa, in condizioni STC) dell'intero impianto, W (Wp): per esempio
+   * 10 pannelli da 430 Wp = 4300. In [0, `MAX_PEAK_POWER_WP`].
+   */
+  peakPowerWp: number
   /**
    * Perdite di sistema in %: inverter, cavi, sporcizia, differenze tra moduli…
    * Si applicano alla potenza DC. Predefinite: 14 %.
@@ -104,17 +96,13 @@ export interface HourResult {
 }
 
 function validateSystem(system: PvSystem): void {
-  const { tiltDeg, azimuthDeg, panelCount, panelPowerWp } = system
+  const { tiltDeg, azimuthDeg, peakPowerWp } = system
   const loss = system.systemLossPct ?? DEFAULT_SYSTEM_LOSS_PCT
   if (!(tiltDeg >= 0 && tiltDeg <= 90)) throw new RangeError('Inclinazione fuori da [0, 90]')
   if (!(azimuthDeg >= 0 && azimuthDeg < 360)) throw new RangeError('Azimut fuori da [0, 360)')
-  // Number.isInteger è false per NaN e ±Infinity: i valori non finiti sono già esclusi.
-  if (!(Number.isInteger(panelCount) && panelCount >= 0 && panelCount <= MAX_PANEL_COUNT)) {
-    throw new RangeError(`Il numero di pannelli deve essere un intero in [0, ${MAX_PANEL_COUNT}]`)
-  }
   // Il confronto con il massimo esclude anche +Infinity; NaN fallisce ogni confronto.
-  if (!(panelPowerWp >= 0 && panelPowerWp <= MAX_PANEL_POWER_WP)) {
-    throw new RangeError(`La potenza di un pannello deve essere in [0, ${MAX_PANEL_POWER_WP}] Wp`)
+  if (!(peakPowerWp >= 0 && peakPowerWp <= MAX_PEAK_POWER_WP)) {
+    throw new RangeError(`La potenza dell'impianto deve essere in [0, ${MAX_PEAK_POWER_WP}] Wp`)
   }
   if (!(loss >= 0 && loss < 100)) throw new RangeError('Perdite di sistema fuori da [0, 100)')
 }
@@ -151,8 +139,7 @@ export function simulateHour(
 
   // Faiman usa l'irradianza sul piano PRIMA delle perdite del vetro (vedi pvModule.ts).
   const moduleTemperatureC = faimanModuleTemperature(weather.airTemperatureC, poa.globalWm2, weather.windSpeedMs)
-  const peakPowerW = system.panelCount * system.panelPowerWp
-  const dcPowerW = huldDcPower(peakPowerW, effectiveIrradianceWm2, moduleTemperatureC)
+  const dcPowerW = huldDcPower(system.peakPowerWp, effectiveIrradianceWm2, moduleTemperatureC)
   const acPowerW = dcPowerW * (1 - (system.systemLossPct ?? DEFAULT_SYSTEM_LOSS_PCT) / 100)
 
   return {
@@ -203,6 +190,6 @@ export function simulateYear(tmy: Tmy, system: PvSystem): YearResult {
     monthlyKwh,
     annualKwh: monthlyKwh.reduce((a, b) => a + b, 0),
     annualPoaKwhM2: poaWhM2 / 1000,
-    peakPowerKwp: (system.panelCount * system.panelPowerWp) / 1000,
+    peakPowerKwp: system.peakPowerWp / 1000,
   }
 }

@@ -1,7 +1,7 @@
 import type { Page, Route } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { MAP_ERROR_TEXT, RELOAD_LABEL } from '../src/ui/errorBoundaryText'
-import { DEBOUNCE_MS, ETICHETTE, MILANO, ROMA, avvio, campo, orologioFermo, sincronizza, totale } from './helpers'
+import { apriAvanzate, avvio, campo, DEBOUNCE_MS, ETICHETTE, MILANO, orologioFermo, ROMA, sincronizza, totale } from './helpers'
 
 // Errore di caricamento della mappa (issue #38): il file della mappa viene fatto fallire DAVVERO
 // con page.route (nessun gancio di prova nell'app). La pagina deve restare utilizzabile.
@@ -124,6 +124,7 @@ test.describe('schermo largo', () => {
     await expect(avviso(page)).toHaveText(MAP_ERROR_TEXT)
     await expect(ricarica(page)).toBeVisible()
     await expect(totale(page)).toContainText('kWh')
+    await apriAvanzate(page)
     await campo(page, ETICHETTE.pannelli).fill('20')
     await expect(totale(page)).toContainText('kWh')
   })
@@ -166,6 +167,7 @@ test.describe('schermo largo', () => {
 
     // I parametri dell'impianto non scaricano nulla.
     const totaleTesto = await totale(page).innerText()
+    await apriAvanzate(page)
     await campo(page, ETICHETTE.pannelli).fill('20')
     await expect.poll(async () => totale(page).innerText()).not.toBe(totaleTesto)
     await page.clock.runFor(DEBOUNCE_MS * 2)
@@ -188,6 +190,7 @@ test.describe('schermo largo', () => {
     await page.route(JS, abort)
     await avvio(page, pvgis)
     await attendi(page, () => avviso(page).isVisible())
+    await apriAvanzate(page)
     await campo(page, ETICHETTE.pannelli).fill('20')
     await campo(page, ETICHETTE.lat).fill(MILANO.lat)
 

@@ -12,7 +12,7 @@ import PanelPreview from './PanelPreview'
 import StaleResults from './StaleResults'
 
 /** Nome accessibile del gruppo degli slider (testo nel prototipo approvato dal PO). */
-export const SLIDERS_GROUP_LABEL = 'Numero, potenza e perdite'
+export const SLIDERS_GROUP_LABEL = 'Impianto'
 /** id del titolo visibile «Parametri» (c'è una sola pagina, nessun conflitto). */
 const PARAMS_TITLE_ID = 'params-title'
 
@@ -24,7 +24,7 @@ export interface PageParts {
   readonly dials: ReactNode
   /** Contenuto della scheda Posizione dopo la legenda: mappa e campi lat/lon. */
   readonly location: ReactNode
-  /** I tre slider: numero, potenza, perdite. */
+  /** Il gruppo «Impianto»: potenza totale, perdite e, in fondo, le opzioni avanzate (numero e potenza dei pannelli). */
   readonly sliders: ReactNode
   /** Proprietà della sezione «Risultati» (riferimento per il focus dopo «Riprova», aria-busy). */
   readonly resultsRef: Ref<HTMLElement>

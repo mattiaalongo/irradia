@@ -3,10 +3,18 @@ import { describe, expect, it } from 'vitest'
 import AnnualTotal, { ANNUAL_NOTE } from './AnnualTotal'
 
 const html = renderToStaticMarkup(
-  <AnnualTotal annualKwh={6498} peakPowerKwp={4.3} panelCount={10} panelPowerWp={430} />,
+  <AnnualTotal annualKwh={6498} power={{ totalWp: 4300, panelCount: 10, panelPowerWp: 430, source: 'panels' }} />,
 )
+const htmlTotalOnly = renderToStaticMarkup(<AnnualTotal annualKwh={6498} power={{ totalWp: 6000, panelCount: 10, panelPowerWp: 430, source: 'total' }} />)
 
 describe('AnnualTotal', () => {
+  it('riepilogo con i pannelli solo se il totale viene da numero × potenza', () => {
+    expect(html.replace(/<!-- -->/g, '')).toContain('Impianto da 4,30 kWp (10 × 430 Wp)')
+    const solo = htmlTotalOnly.replace(/<!-- -->/g, '')
+    expect(solo).toContain('Impianto da 6,00 kWp')
+    expect(solo).not.toContain('×')
+  })
+
   it('mostra il totale con il separatore delle migliaia', () => {
     expect(html).toContain('6.498')
   })
