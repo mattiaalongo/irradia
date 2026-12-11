@@ -403,14 +403,10 @@ test.describe('valori limite e ostili', () => {
     ['un numero', 42],
     ['una stringa', 'ciao'],
   ]
-  // DIFETTO D1 (bassa gravità, issue da aprire): una risposta che non è né `null` né un oggetto, o con
-  // `coords: null`, fa lanciare `describeReading` (`'coords' in x`, destrutturazione): errore di pagina non
-  // gestito e riga bloccata su «Cerco la posizione del dispositivo…» per sempre. I browser veri non la
-  // producono (la specifica dà sempre un oggetto GeolocationPosition), ma un polyfill o un'estensione sì.
-  const DIFETTO_D1 = new Set(['coords null', 'undefined', 'un numero', 'una stringa'])
+  // Ex difetto D1 (corretto): una risposta che non è né `null` né un oggetto, o con `coords: null`,
+  // faceva lanciare `describeReading`; ora vale «non disponibile» (controllo in `ui/geolocation.ts`).
   for (const [nome, raw] of ostili) {
     test(`risposta ostile (${nome}): nessuna eccezione, nessuna posizione applicata, il pulsante non resta bloccato`, async ({ page, pvgis }) => {
-      test.fail(DIFETTO_D1.has(nome), 'D1: describeReading lancia su una risposta che non è un oggetto GeolocationPosition')
       await pronto(page, pvgis, 'raw')
       await impostaGeo(page, { raw })
       await bottone(page).click()

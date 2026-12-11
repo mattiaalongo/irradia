@@ -60,9 +60,14 @@ export const MIN_MAP_BOUNDS_SIZE_M = 200
  */
 export function classifyReading(reading: DeviceReading): DeviceOutcome {
   if (reading === null) return { kind: 'unsupported' }
+  // Difetto D1 del tester: un polyfill o un'estensione può rispondere con un valore che non è un
+  // oggetto (undefined, numero, stringa) o con `coords` non oggetto: `in` e la destrutturazione
+  // lancerebbero. Non è una posizione → «non disponibile».
+  if (typeof reading !== 'object') return { kind: 'unavailable' }
   if (!('coords' in reading)) {
     return { kind: reading.code === 1 ? 'denied' : reading.code === 3 ? 'timeout' : 'unavailable' }
   }
+  if (typeof reading.coords !== 'object' || reading.coords === null) return { kind: 'unavailable' }
   const { latitude, longitude, accuracy } = reading.coords
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return { kind: 'unavailable' }
   if (!(accuracy >= 0 && accuracy <= MAX_MEANINGFUL_ACCURACY_M)) return { kind: 'unavailable' }
@@ -126,9 +131,20 @@ export interface DeviceResult {
   fix: DeviceFix | null
 }
 
-/** Lettura del browser → testo, tipo di messaggio e punto arrotondato. Non lancia mai eccezioni. */
+/**
+ * Lettura del browser → testo, tipo di messaggio e punto arrotondato. Non lancia mai eccezioni:
+ * oltre ai controlli di `classifyReading`, qualunque eccezione imprevista (es. un getter di un
+ * polyfill che lancia) vale «non disponibile». Rete di sicurezza qui e non in `useDeviceLocation.ts`:
+ * costa zero byte nel JS iniziale, e lì l'unico ramo d'errore dice «Funzione non caricata», che
+ * sarebbe un messaggio sbagliato.
+ */
 export function describeReading(reading: DeviceReading): DeviceResult {
-  const outcome = classifyReading(reading)
+  let outcome: DeviceOutcome
+  try {
+    outcome = classifyReading(reading)
+  } catch {
+    outcome = { kind: 'unavailable' }
+  }
   const text = outcomeMessage(outcome)
   return outcome.kind === 'found'
     ? { text, error: false, fix: { lat: outcome.lat, lon: outcome.lon, boundsSizeM: mapBoundsSizeM(outcome.accuracyM) } }

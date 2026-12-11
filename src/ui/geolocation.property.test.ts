@@ -23,6 +23,9 @@ describe('geolocation (proprietà)', () => {
     fc.constant(null),
     fc.record({ code: fc.oneof(fc.integer(), anyDouble) }),
     fc.record({ coords: fc.record({ latitude: lat, longitude: lon, accuracy }) }),
+    // Risposte anomale (D1): qualsiasi valore, anche dentro `coords`.
+    fc.anything() as fc.Arbitrary<DeviceReading>,
+    fc.record({ coords: fc.anything() }) as fc.Arbitrary<DeviceReading>,
   )
 
   it('qualunque lettura → esito valido, mai eccezioni, testo approvato', () => {

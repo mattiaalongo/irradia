@@ -7,6 +7,7 @@ import {
   MAX_MEANINGFUL_ACCURACY_M,
   outcomeMessage,
   type DeviceOutcome,
+  type DeviceReading,
 } from './geolocation'
 
 // Fonte dei testi: approvati parola per parola dal PO l'11/12/2026 (issue #99, D2).
@@ -150,5 +151,34 @@ describe('describeReading', () => {
     expect(json).not.toContain('45.464231234')
     expect(json).not.toContain('9.189987654')
     expect(d.fix).toEqual({ lat: 45.4642, lon: 9.19, boundsSizeM: 200 })
+  })
+})
+
+describe('risposte anomale (difetto D1 del tester): «non disponibile», mai eccezioni', () => {
+  const UNAVAILABLE = 'Il dispositivo non trova la posizione. Riprova o scegli il punto sulla mappa.'
+  const ostili: unknown[] = [
+    undefined, 42, 'ciao', true, Symbol('x'), () => {},
+    { coords: null }, { coords: undefined }, { coords: 42 }, { coords: 'x' },
+    {}, { code: '1' }, { coords: {} }, { coords: { latitude: '45', longitude: '9', accuracy: '10' } },
+  ]
+  it.each(ostili.map((v) => [String(typeof v === 'symbol' ? 'symbol' : JSON.stringify(v) ?? v), v]))('%s', (_, v) => {
+    const r = v as DeviceReading
+    expect(classifyReading(r)).toEqual({ kind: 'unavailable' })
+    expect(describeReading(r)).toEqual({ text: UNAVAILABLE, error: true, fix: null })
+  })
+
+  it('un getter che lancia (polyfill difettoso) → «non disponibile»', () => {
+    const r = { get coords(): never { throw new Error('boom') } } as unknown as DeviceReading
+    expect(describeReading(r)).toEqual({ text: UNAVAILABLE, error: true, fix: null })
+  })
+})
+
+describe('testo fuori area: confronto esatto (Il Cairo, 30,04; 31,24)', () => {
+  it('testo approvato carattere per carattere', () => {
+    expect(describeReading(pos(30.04, 31.24))).toEqual({
+      text: 'Il dispositivo è fuori dall\'area coperta (latitudine 34-72°, longitudine −25-45°).',
+      error: true,
+      fix: null,
+    })
   })
 })
