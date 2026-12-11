@@ -688,16 +688,28 @@ test.describe('mappa sul telefono', () => {
   })
 
   test('mappa aperta, chiusa e poi successo: riaprendola è centrata', async ({ page, pvgis, tiles }) => {
-    // DIFETTO D2 (media, in parte preesistente): se la mappa era già stata aperta e chiusa, dopo il successo
-    // e la riapertura il marcatore sta sul bordo sinistro (mezzo fuori dal riquadro) invece che al centro.
-    // Succede uguale con i campi (lat/lon cambiati a mappa chiusa): vedi rapporto.
-    test.fail(true, 'D2: mappa nascosta e riaperta non si centra sulla nuova posizione')
     await pronto(page, pvgis)
     await apri(page)
     await expect.poll(() => tiles.count).toBeGreaterThan(0)
     await page.getByRole('button', { name: 'Chiudi la mappa' }).click()
     await expect(mappa(page)).toBeHidden()
     await tocca(page, TESTI.trovata30)
+    await page.getByRole('button', { name: 'Scegli sulla mappa' }).click()
+    await expect.poll(async () => {
+      await page.clock.runFor(100)
+      const s = await scartoDalCentro(page)
+      return Math.abs(s.dx) < 3 && Math.abs(s.dy) < 3
+    }).toBe(true)
+  })
+
+  test('mappa aperta, chiusa, posizione cambiata dai campi: riaprendola il marcatore è in vista al centro', async ({ page, pvgis, tiles }) => {
+    await pronto(page, pvgis)
+    await apri(page)
+    await expect.poll(() => tiles.count).toBeGreaterThan(0)
+    await page.getByRole('button', { name: 'Chiudi la mappa' }).click()
+    await expect(mappa(page)).toBeHidden()
+    await campo(page, ETICHETTE.lat).fill('45,4642')
+    await campo(page, ETICHETTE.lon).fill('9,19')
     await page.getByRole('button', { name: 'Scegli sulla mappa' }).click()
     await expect.poll(async () => {
       await page.clock.runFor(100)

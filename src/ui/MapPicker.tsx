@@ -80,6 +80,8 @@ export default function MapPicker({ latitude, longitude, onChange, focusAt = nul
   // Centratura sul dispositivo ancora da fare (vuota dopo averla fatta o se la posizione è cambiata).
   const pendingFocus = useRef<DeviceFix | null>(null)
   const applyFocus = useRef(() => {})
+  // Ultimo punto del marcatore visto con la mappa visibile: se cambia a mappa nascosta, al ritorno si centra lì.
+  const lastSeen = useRef<L.LatLng | null>(null)
 
   // Il messaggio vale solo finché la posizione resta quella in cui è comparso: appena cambia
   // (clic valido, campi, slider) sparisce da solo, senza timer né effetti.
@@ -130,9 +132,11 @@ export default function MapPicker({ latitude, longitude, onChange, focusAt = nul
     // Centra sul dispositivo (#99): solo con la mappa visibile (dimensione > 0), una volta sola.
     applyFocus.current = () => {
       const fix = pendingFocus.current
-      const { x, y } = map.getSize()
-      if (!fix || x === 0 || y === 0) return
+      // Dimensione vera del contenitore (quella che Leaflet ha in memoria resta quella di prima se la mappa
+      // era nascosta): con la mappa nascosta si aspetta che compaia.
+      if (!fix || container.clientWidth === 0 || container.clientHeight === 0) return
       pendingFocus.current = null
+      map.invalidateSize({ animate: false })
       map.fitBounds(L.latLng(fix.lat, fix.lon).toBounds(fix.boundsSizeM), {
         maxZoom: 17,
         animate: !prefersReducedMotion(),
@@ -142,6 +146,17 @@ export default function MapPicker({ latitude, longitude, onChange, focusAt = nul
       map.invalidateSize()
       fit()
       applyFocus.current()
+      // Mappa mostrata dopo essere stata nascosta mentre la posizione cambiava (campi, dispositivo): il
+      // marcatore può essere altrove rispetto alla vista vecchia. Senza centratura in attesa, si centra su di lui.
+      const m = markerRef.current
+      if (container.clientWidth > 0 && m) {
+        const at = m.getLatLng()
+        const seen = lastSeen.current
+        if (!pendingFocus.current && (!seen || seen.lat !== at.lat || seen.lng !== at.lng)) {
+          map.setView(at, map.getZoom(), { animate: false })
+        }
+        lastSeen.current = at
+      }
     })
     observer.observe(container)
 
@@ -178,6 +193,9 @@ export default function MapPicker({ latitude, longitude, onChange, focusAt = nul
     } else {
       marker.setLatLng(at)
     }
+    // Nascosta: la vista in memoria è vecchia; ci pensa l'osservatore quando la mappa compare.
+    if (map.getContainer().clientWidth === 0) return
+    lastSeen.current = at
     if (!map.getBounds().contains(at)) map.panInside(at, { padding: [40, 40], animate: !prefersReducedMotion() })
   }, [latitude, longitude])
 
