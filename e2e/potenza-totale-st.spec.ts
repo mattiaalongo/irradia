@@ -282,20 +282,50 @@ for (const larghezza of [1280, 390]) {
   })
 }
 
-// Difetto noto (bassa gravità, da segnalare come issue): la nota sotto le opzioni avanzate cambia testo
-// (4 righe «Ora il calcolo usa…» ↔ 1 riga «Potenza totale: n × p…») e a 390 px il contenuto sotto di essa
-// (grafico) si sposta di 38 px (19 px a 1280, solo il piè di pagina) quando si tocca numero o potenza.
-test('390 px: la nota delle opzioni avanzate cambia altezza e sposta il contenuto sotto (grafico)', async ({ page, pvgis }) => {
-  await page.setViewportSize({ width: 390, height: 900 })
-  await orologioFermo(page)
-  await avvio(page, pvgis)
-  await apriAvanzate(page)
-  const altezza = () => page.evaluate(() => document.documentElement.scrollHeight)
-  const prima = await altezza()
-  await campo(page, ETICHETTE.pannelli).fill('9')
-  await expect(page.locator('.advanced-note')).toContainText('Potenza totale: 9 ×')
-  expect(Math.abs((await altezza()) - prima)).toBeLessThanOrEqual(0.5)
-})
+// D1 (corretto): le due note stanno nella stessa cella, l'altezza non cambia tra «Ora il calcolo…» e «Potenza totale…».
+for (const larghezza of [360, 390, 412, 1280]) {
+  test(`${larghezza} px: la nota delle opzioni avanzate non cambia l'altezza della pagina; l'inattiva è nascosta a tutti`, async ({ page, pvgis }) => {
+    await page.setViewportSize({ width: larghezza, height: 900 })
+    await orologioFermo(page)
+    await avvio(page, pvgis)
+    await apriAvanzate(page)
+    const altezza = () => page.evaluate(() => document.documentElement.scrollHeight)
+    const nota = (page_: Page) => page_.locator('.advanced-note')
+    const stato = () =>
+      page.evaluate(() => {
+        const ps = [...document.querySelectorAll<HTMLElement>('.advanced-note > p')]
+        return ps.map((p) => ({
+          testo: p.textContent!.slice(0, 12),
+          vis: getComputedStyle(p).visibility,
+          aria: p.getAttribute('aria-hidden'),
+          focusabili: p.querySelectorAll('a,button,input,[tabindex]').length,
+        }))
+      })
+    const prima = await altezza()
+    const trovata = (t: string) => page.evaluate((x) => (window as unknown as { find: (s: string) => boolean }).find(x), t)
+    // Strada del totale: la nota «Ora il calcolo…» è attiva, l'altra nascosta.
+    let st = await stato()
+    expect(st.map((x) => x.vis)).toEqual(['hidden', 'visible'])
+    expect(st.map((x) => x.aria)).toEqual(['true', 'false'])
+    expect(st.every((x) => x.focusabili === 0)).toBe(true)
+    expect(await trovata('Potenza totale: 10')).toBe(false)
+    await campo(page, ETICHETTE.pannelli).fill('9')
+    await expect(nota(page).getByText('Potenza totale: 9 ×')).toBeVisible()
+    st = await stato()
+    expect(st.map((x) => x.vis)).toEqual(['visible', 'hidden'])
+    expect(st.map((x) => x.aria)).toEqual(['false', 'true'])
+    expect(await trovata('Ora il calcolo usa')).toBe(false)
+    expect(Math.abs((await altezza()) - prima)).toBeLessThanOrEqual(0.5)
+    await campo(page, ETICHETTE.totale).fill('7')
+    await expect(nota(page).getByText('Ora il calcolo usa')).toBeVisible()
+    expect(Math.abs((await altezza()) - prima)).toBeLessThanOrEqual(0.5)
+    // Il testo nascosto non è nel testo letto dalla tecnologia assistiva (albero di accessibilità).
+    await expect(page.getByText('Potenza totale: 9 ×')).toHaveCount(1) // nel DOM ma non visibile
+    await expect(page.getByText('Potenza totale: 9 ×')).toBeHidden()
+    const m = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth])
+    expect(m[0]).toBeLessThanOrEqual(m[1])
+  })
+}
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`contrasto di sommario, nota e riepilogo: tema ${colorScheme} (≥ 4,5:1 sul fondo reale)`, async ({ page, pvgis }) => {

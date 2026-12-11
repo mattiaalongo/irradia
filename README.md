@@ -76,7 +76,7 @@ about 4 % sunnier than the average. This is not an error of the engine, and the 
 says so under the total.
 
 **Testing:** 927 unit and property-based tests (Vitest, and fast-check with a fixed
-seed) and 527 browser tests (Playwright) on the production build, all run in
+seed) and 530 browser tests (Playwright) on the production build, all run in
 continuous integration (CI) on every change.
 
 ## How this project is built

@@ -349,8 +349,11 @@ test.describe('cambiare tema non tocca il calcolo né la mappa', () => {
     await avvio(page, pvgis)
     const incl = page.getByRole('slider', { name: 'Inclinazione (slider)', exact: true })
     await incl.focus()
+    const prima = await totale(page).innerText()
     await page.keyboard.press('ArrowRight')
     const v = await incl.inputValue()
+    // Il calcolo è rinviato (useDeferredValue): si aspetta che il totale rifletta il nuovo valore prima di salvarlo.
+    await expect.poll(() => totale(page).innerText()).not.toBe(prima)
     const t = await totale(page).innerText()
     await radio(page, 'Scuro').click()
     expect(await incl.inputValue()).toBe(v)
