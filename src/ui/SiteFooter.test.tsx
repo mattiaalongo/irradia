@@ -6,10 +6,10 @@ import SiteFooter, { PRIVACY_BODY, PRIVACY_TITLE, WARNING_BODY, WARNING_TITLE } 
 const html = renderToStaticMarkup(<SiteFooter />)
 
 describe('SiteFooter', () => {
-  it('testo della privacy approvato dal PO l\'08/12/2026 (D8) e modificato il 09/12/2026 (#94), parola per parola', () => {
+  it('testo della privacy approvato dal PO l\'08/12/2026 (D8) e modificato il 09/12/2026 (#94) e l\'11/12/2026 (#99), parola per parola', () => {
     expect(PRIVACY_TITLE).toBe('Privacy.')
     expect(PRIVACY_BODY).toBe(
-      'Irradia non ha account, non usa cookie e non conserva i tuoi dati. Sul tuo dispositivo non salva nulla: posizioni e parametri restano nella pagina aperta e spariscono quando la chiudi. Il sito è ospitato da Cloudflare, che riceve il tuo indirizzo IP. Per calcolare la produzione, le coordinate scelte (arrotondate a circa 11 m) passano da Cloudflare a PVGIS, il servizio della Commissione europea che fornisce i dati sull\'irraggiamento, che non riceve il tuo indirizzo IP. La mappa scarica le immagini da OpenStreetMap, che riceve il tuo indirizzo IP e la zona che stai guardando.',
+      'Irradia non ha account, non usa cookie e non conserva i tuoi dati. Sul tuo dispositivo non salva nulla: posizioni e parametri restano nella pagina aperta e spariscono quando la chiudi. Il sito è ospitato da Cloudflare, che riceve il tuo indirizzo IP. Se premi «Usa posizione corrente», il browser può chiederti il permesso e la posizione del dispositivo, calcolata dal browser anche con un servizio di localizzazione di terzi, diventa il punto scelto, senza essere salvata. Per calcolare la produzione, le coordinate scelte (arrotondate a circa 11 m) passano da Cloudflare a PVGIS, il servizio della Commissione europea che fornisce i dati sull\'irraggiamento, che non riceve il tuo indirizzo IP. La mappa scarica le immagini da OpenStreetMap, che riceve il tuo indirizzo IP e la zona che stai guardando.',
     )
   })
 

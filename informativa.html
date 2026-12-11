@@ -11,14 +11,15 @@
   <body>
     <!--
       TESTO APPROVATO DAL PO l'08/12/2026 (fase 6, PR 3, issue #77, decisione D9), parola per parola;
-      modifiche approvate dal PO il 09/12/2026 (issue #94: un solo aspetto, nessuna voce salvata).
+      modifiche approvate dal PO il 09/12/2026 (issue #94: un solo aspetto, nessuna voce salvata);
+      modifiche approvate dal PO l'11/12/2026 (issue #99: posizione del dispositivo).
       NON modificarlo senza una nuova approvazione: src/test/informativa.test.ts ne controlla l'impronta.
       I segnaposto %IRRADIA_CONTROLLER% e %IRRADIA_EMAIL% li sostituisce la build con i valori di
       src/shared/contact.ts.
     -->
     <header>
       <h1>Informativa sulla privacy di Irradia</h1>
-      <p class="updated">Ultimo aggiornamento: 9 dicembre 2026</p>
+      <p class="updated">Ultimo aggiornamento: 11 dicembre 2026</p>
     </header>
 
     <main>
@@ -26,7 +27,8 @@
         <strong>In breve.</strong> Irradia non ha account, non usa cookie, non usa strumenti di statistica o di pubblicità
         e non conserva nulla di ciò che fai. Per funzionare, però, alcuni dati tecnici passano da tre servizi esterni:
         Cloudflare, che ospita il sito; PVGIS della Commissione europea, che fornisce i dati meteo; OpenStreetMap, che
-        fornisce la mappa. Qui sotto trovi chi riceve che cosa.
+        fornisce la mappa. Se usi la posizione del dispositivo, il browser può consultare anche un servizio di
+        localizzazione che sceglie lui, non Irradia. Qui sotto trovi chi riceve che cosa.
       </p>
 
       <section>
@@ -75,6 +77,25 @@
           <a href="https://commission.europa.eu/privacy-policy-websites-managed-european-commission_en" target="_blank" rel="noopener">https://commission.europa.eu/privacy-policy-websites-managed-european-commission_en</a>.
         </p>
 
+        <h3>Posizione del dispositivo</h3>
+        <p>
+          Se premi «Usa posizione corrente», il browser, se non l'hai già fatto, ti chiede il permesso di dare a Irradia la
+          posizione del dispositivo; Irradia non la chiede mai da solo, per esempio all'apertura della pagina. Se
+          acconsenti, la posizione viene arrotondata a 4 decimali (circa 11 m) e diventa il punto scelto, come se lo avessi
+          indicato sulla mappa: compare nei campi e, se la mappa è visibile, la mappa si sposta su quel punto, quindi
+          OpenStreetMap riceve la richiesta delle immagini di quella zona, come descritto sotto. Per la stima segue la
+          strada descritta sopra, da Cloudflare a PVGIS. Irradia non la salva e non la invia a nessun altro oltre a quanto
+          descritto in questa informativa.
+        </p>
+        <p>
+          La posizione la calcola il tuo dispositivo o il tuo browser, non Irradia. Per farlo il browser può usare il GPS
+          oppure un servizio di localizzazione scelto dal browser o dal sistema operativo (per esempio di Google, Apple o
+          Microsoft), a cui invia dati come le reti Wi-Fi vicine e il tuo indirizzo IP. Irradia non sceglie né controlla
+          quel servizio e non riceve quei dati: li tratta chi fornisce il servizio, secondo l'informativa del browser o del
+          sistema operativo. Puoi negare o revocare il permesso in qualsiasi momento nelle impostazioni del browser; Irradia
+          funziona lo stesso se scegli il punto sulla mappa o scrivi le coordinate.
+        </p>
+
         <h3>Mappa: OpenStreetMap</h3>
         <p>
           Le immagini della mappa arrivano al tuo browser direttamente dai server di OpenStreetMap, gestiti dalla
@@ -93,7 +114,8 @@
         </p>
         <p>
           Posizioni e parametri non vengono salvati: le posizioni già consultate restano nella memoria della pagina e
-          spariscono quando la chiudi.
+          spariscono quando la chiudi. Se concedi il permesso di usare la posizione, il browser può ricordarlo per questo
+          sito: è una sua impostazione, che puoi revocare quando vuoi.
         </p>
         <p>
           Il browser può ricordare la password del sito finché non lo chiudi: è una funzione del browser, non un cookie. Se
@@ -116,6 +138,12 @@
             Far funzionare il sito, calcolare la stima che chiedi, mostrare la mappa e proteggere il sito: legittimo
             interesse del titolare a offrire un servizio che hai scelto di usare (art. 6, paragrafo 1, lettera f, del
             Regolamento (UE) 2016/679, «GDPR»).
+          </li>
+          <li>
+            Leggere la posizione del dispositivo, solo quando premi «Usa posizione corrente» e dopo il permesso che ti
+            chiede il browser: è strettamente necessario per fornirti la funzione che chiedi (art. 122 del Codice in materia
+            di protezione dei dati personali) e rientra nel legittimo interesse descritto al punto precedente; per questo
+            non serve un consenso ulteriore, oltre al permesso del browser.
           </li>
           <li>
             Cancellare la voce «<code>irradia.look</code>» lasciata dalle versioni precedenti: serve solo a togliere dal

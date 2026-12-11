@@ -24,6 +24,7 @@ import { AREA_MAX_LAT, AREA_MAX_LON, AREA_MIN_LAT, AREA_MIN_LON } from './ui/map
 import { PVGIS_LINK_LABEL, PVGIS_URL, shadingNote, SOURCE_AFTER_LINK, SOURCE_BEFORE_LINK } from './ui/sourceNote'
 import { getBrowserThemeStore } from './ui/theme'
 import { useTmy } from './ui/useTmy'
+import { DEVICE_LOCATION_BUTTON, useDeviceLocation } from './ui/useDeviceLocation'
 
 /**
  * Simula l'anno; restituisce un messaggio invece di bloccare la pagina se il motore rifiuta i parametri.
@@ -54,6 +55,14 @@ export default function App() {
   // Potenza: totale in watt interi + dettaglio facoltativo (numero × potenza); vince l'ultimo comando toccato.
   const [power, setPower] = useState<SystemPowerState>(DEFAULT_SYSTEM_POWER)
   const [systemLossPct, setSystemLossPct] = useState(DEFAULT_SYSTEM_LOSS_PCT)
+
+  // «Usa posizione corrente» (#99): il punto trovato (già arrotondato, nell'area) entra come un clic sulla mappa.
+  const applyDevicePoint = useCallback((lat: number, lon: number) => {
+    setLatitude(lat)
+    setLongitude(lon)
+  }, [])
+  const device = useDeviceLocation(applyDevicePoint)
+  const { cancel: cancelDevice } = device
 
   const tmyState = useTmy(latitude, longitude)
   const tmy = tmyState.status === 'ready' ? tmyState.tmy : tmyState.previousTmy
@@ -115,19 +124,32 @@ export default function App() {
     ),
     location: (
       <>
-        {/* Una sola chiamata: le due coordinate cambiano insieme, quindi un solo download. */}
+        {/* Sempre visibile, anche con la mappa chiusa sul telefono. Il testo non cambia durante la ricerca. */}
+        <div className="device-location">
+          <button type="button" className="reload-button device-button" aria-disabled={device.searching}
+            onClick={device.request}>
+            {DEVICE_LOCATION_BUTTON}
+          </button>
+          <p className={device.error ? 'device-status is-error' : 'device-status'} role="status">{device.text}</p>
+        </div>
+        {/* Una sola chiamata: le due coordinate cambiano insieme, quindi un solo download. Ogni cambio di
+            posizione da mappa o campi chiude la ricerca in corso e il messaggio del dispositivo. */}
         <LocationMap
           latitude={latitude}
           longitude={longitude}
+          focusAt={device.fix}
           onChange={(lat, lon) => {
+            cancelDevice()
             setLatitude(lat)
             setLongitude(lon)
           }}
         />
         <div className="row2">
-          <NumberField label="Latitudine (Nord)" unit="°" value={latitude} onChange={setLatitude}
+          <NumberField label="Latitudine (Nord)" unit="°" value={latitude}
+            onChange={(v) => { cancelDevice(); setLatitude(v) }}
             min={AREA_MIN_LAT} max={AREA_MAX_LAT} step={0.0001} decimals={4} />
-          <NumberField label="Longitudine (Est)" unit="°" value={longitude} onChange={setLongitude}
+          <NumberField label="Longitudine (Est)" unit="°" value={longitude}
+            onChange={(v) => { cancelDevice(); setLongitude(v) }}
             min={AREA_MIN_LON} max={AREA_MAX_LON} step={0.0001} decimals={4} />
         </div>
       </>
