@@ -241,8 +241,13 @@ test.describe('dimensioni e impaginazione', () => {
       const r = (await radio(page, 'Scuro').boundingBox())!
       expect(r.width).toBeGreaterThanOrEqual(44)
       expect(r.height).toBeGreaterThanOrEqual(44)
+      // Legenda «Tema» nascosta alla vista (decisione del PO del 12/12/2026): resta il nome del gruppo per i
+      // lettori di schermo (`gruppo` la trova per nome), ma occupa al massimo 1×1 px e non esce dalla finestra.
       const legenda = (await gruppo(page).locator('legend').boundingBox())!
+      expect(legenda.width).toBeLessThanOrEqual(1)
+      expect(legenda.height).toBeLessThanOrEqual(1)
       expect(legenda.x).toBeGreaterThanOrEqual(0)
+      expect(legenda.x + legenda.width).toBeLessThanOrEqual(larghezza)
       const s = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth])
       expect(s[0]).toBeLessThanOrEqual(s[1])
     })
