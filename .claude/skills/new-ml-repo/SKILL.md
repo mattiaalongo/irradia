@@ -132,7 +132,8 @@ commit, licenza, percorso nel repository e, se utile, l'**hash SHA-256**.
 - **Dati scaricati da servizi** (meteo, mappe, statistiche): leggi le condizioni d'uso sulla
   pagina ufficiale e cita la fonte **con le parole che chiede** (es. PVGIS: citare "Photovoltaic
   Geographical Information System (PVGIS) of the European Commission Joint Research Centre" e
-  il collegamento principale; la frase esatta va ricopiata dalla pagina ufficiale). Aggiungi che il
+  il collegamento principale e, dove compaiono i risultati, "Data and calculations based on PVGIS –
+  © European Union, Joint Research Centre"; la frase esatta va ricopiata dalla pagina ufficiale). Aggiungi che il
   progetto non è affiliato né approvato dall'ente.
 - **Mappe** (es. OpenStreetMap): attribuzione visibile sulla mappa; non salvare tessere nel
   repository come file o cache. Le schermate dell'app con la mappa sono ammesse (per l'ODbL sono
@@ -248,7 +249,7 @@ repository **nuovo**, perché i commit vecchi restano raggiungibili dalle pagine
 
 Da privato, il piano gratuito di GitHub **non** offre le regole sui rami (verificato l'8/11/2026:
 "Upgrade to GitHub Pro or make this repository public"): si attivano subito dopo. I nomi dei
-menu citati qui sono quelli di novembre 2026: ricontrollarli sulla documentazione di GitHub. Ordine raccomandato (lo esegue il PO; tu dai i passi esatti):
+menu citati qui sono quelli di novembre 2026: ricontrollarli sulla documentazione di GitHub. Ordine raccomandato (lo esegue il PO con i tuoi passi esatti, o la sessione alle condizioni della regola 2):
 
 1. Unire la PR di preparazione (licenza, README, note di terzi, SECURITY.md).
 2. Controllo finale della fase 6 e pulizia della cronologia delle modifiche.
@@ -261,7 +262,8 @@ menu citati qui sono quelli di novembre 2026: ricontrollarli sulla documentazion
      Attivando gli aggiornamenti di sicurezza, Dependabot può aprire subito una PR nuova.
    - Settings → General → Features: spegnere ciò che non si usa (Wiki, Projects,
      Discussions).
-   - Scheda "About" (⚙️): descrizione in inglese, argomenti (topics), sito vuoto finché non c'è.
+   - Scheda "About" (⚙️): descrizione in inglese, argomenti (topics), sito vuoto finché non c'è, o
+     se è protetto da password.
 4. **Cambio di visibilità** (Settings → General → Danger Zone → Change visibility).
 5. **Subito dopo**:
    - **Ruleset** (Settings → Rules → Rulesets → New branch ruleset), nome "Protect main",
@@ -312,7 +314,9 @@ repository di Irradia: `docs/pubblicazione.md` (istruzioni per il PO), job `depl
 **Regola d'ordine: l'indirizzo non si dà a nessuno** finché non sono online l'informativa, le note
 di licenza, le attribuzioni e un contatto. Il deploy automatico può pubblicare alla prima unione
 dopo la creazione dei segreti, prima che i testi siano pronti: il sito parte protetto da password e
-non indicizzato, e serve solo alla prova tecnica.
+non indicizzato, e serve solo alla prova tecnica. Se il sito **resta** protetto da password, il suo
+indirizzo non va mai nel repository, in PR, issue, commenti o nella scheda About: si dà in privato a
+chi chiede l'accesso.
 
 ### Domande chiuse per il PO (prima di scrivere codice)
 
@@ -360,12 +364,15 @@ deve dare un errore, mai saltare la password).
 ### Testi obbligatori
 
 - **Informativa sulla privacy** completa (non solo il piè di pagina): titolare e contatto, ogni servizio
-  che riceve IP o altri dati (hosting compreso), basi giuridiche, tempi, trasferimenti fuori dall'UE,
-  diritti, cosa resta sul dispositivo. Ogni affermazione corrisponde a ciò che il codice fa davvero.
+  che riceve IP o altri dati (hosting compreso), finalità e basi giuridiche (con il legittimo interesse
+  perseguito, se è la base usata), tempi, trasferimenti fuori dall'UE, diritti compreso il reclamo
+  all'autorità di controllo, se fornire i dati è obbligatorio, eventuali decisioni automatizzate (GDPR,
+  art. 13), cosa resta sul dispositivo. Ogni affermazione corrisponde a ciò che il codice fa davvero.
   **La approva il PO**; un test con l'impronta del testo impedisce modifiche senza una nuova
   approvazione. Non è un parere legale: prepara le domande per un eventuale professionista.
-- **Nome del titolare ed email in un solo file**, da cui la build li copia nelle pagine; un test
-  controlla che non restino segnaposto e che l'email sia diversa da quella dei commit. I valori veri li
+- **Nome del titolare ed email in un solo file del codice**, da cui la build li copia nelle pagine;
+  l'unica altra copia dell'email è in `SECURITY.md`. Un test controlla che le due copie siano uguali,
+  che non restino segnaposto e che l'email sia diversa da quella dei commit. I valori veri li
   inserisce il PO. L'email resta per sempre nella storia pubblica: dirlo prima.
 - **Pagina delle licenze generata dalla build** da ciò che finisce davvero nel prodotto (librerie, codice
   di supporto degli strumenti di build, caratteri), con un elenco di licenze ammesse: una licenza fuori
