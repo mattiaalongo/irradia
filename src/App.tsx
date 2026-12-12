@@ -239,9 +239,10 @@ export default function App() {
           {formatNumber(tmy.longitude, 4)}° E, {formatNumber(tmy.elevationM)} m s.l.m.{' '}
           {shadingNote(tmy.usesHorizon)}
         </p>
-
-        <EstimateMethod usesHorizon={tmy.usesHorizon} yearMin={tmy.yearMin} yearMax={tmy.yearMax} />
       </>
+    ),
+    method: simulation && 'year' in simulation && tmy && (
+      <EstimateMethod usesHorizon={tmy.usesHorizon} yearMin={tmy.yearMin} yearMax={tmy.yearMax} />
     ),
   }
 

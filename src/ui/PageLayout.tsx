@@ -2,7 +2,7 @@
  * Disposizione della pagina (issue #56, parte 2; unica dal #94). I pezzi (anteprima, comandi,
  * mappa, slider, risultati, grafico…) sono costruiti UNA volta in App.tsx; `PageLayout` decide solo
  * DOVE metterli: in alto la «scena» (anteprima grande e Risultati con il totale | comandi circolari),
- * sotto due colonne (Parametri: posizione e slider | grafico e note).
+ * sotto due colonne (Parametri: posizione, slider e «Come è calcolata la stima» | grafico e fonti).
  *
  * L'ordine nel DOM è l'ordine visivo (tastiera e lettori di schermo seguono ciò che si vede).
  */
@@ -39,8 +39,14 @@ export interface PageParts {
   readonly stale: boolean
   /** Totale annuo con la sua nota. */
   readonly total: ReactNode
-  /** Grafico dei mesi con tabella, fonti, «Come è calcolata la stima». */
+  /** Grafico dei mesi con tabella e nota delle fonti. */
   readonly details: ReactNode
+  /**
+   * «Come è calcolata la stima» (#116): in fondo alla colonna Parametri, dopo il gruppo «Impianto» (e le sue
+   * «Opzioni avanzate»), come fratello del gruppo e non dentro: un testo esplicativo non fa parte dei comandi.
+   * Non ha cornice «non aggiornato» (#42): è una spiegazione, non un risultato.
+   */
+  readonly method: ReactNode
 }
 
 /**
@@ -75,6 +81,7 @@ function layout(p: PageParts): ReactNode {
           <div className="sliders" role="group" aria-label={SLIDERS_GROUP_LABEL}>
             {p.sliders}
           </div>
+          {p.method}
         </section>
 
         <div className="results-more">
