@@ -1,8 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { THEME_LABELS, THEME_LEGEND, type Theme, type ThemeStore } from './theme'
-
-/** Un solo interruttore nella pagina: un nome fisso del gruppo basta. */
-const RADIO_NAME = 'irradia-theme'
+import { THEME_SWITCH_LABEL, type Theme, type ThemeStore } from './theme'
 
 /** Sole (cerchio + 8 raggi) e luna (un tracciato), disegnati a mano su 24×24, colore = `currentColor`. */
 const SUN_RAYS = [0, 45, 90, 135, 180, 225, 270, 315]
@@ -25,27 +22,22 @@ function Icon({ theme }: { theme: Theme }) {
 }
 
 /**
- * Interruttore del tema: `<fieldset>` con `<legend>` (nascosta alla vista, letta dai lettori di schermo) e due radio NATIVI (tastiera a frecce, lettori di
- * schermo e telefoni senza codice nostro). Il nome accessibile di ogni radio è il testo nascosto
- * «Chiaro»/«Scuro»; le icone sono decorative. Nessun `aria-live`: basta lo stato del radio.
- * Il radio scelto è sempre il tema IN USO (scelto o, all'apertura, quello del sistema).
+ * Interruttore del tema (#115): UN SOLO `<button role="switch">` con nome accessibile FISSO «Tema scuro»
+ * (mai variabile con lo stato: lo stato lo dice `aria-checked`, scuro = acceso). Un tocco o clic in
+ * qualsiasi punto della pillola inverte il tema, anche sull'icona già attiva; tastiera: Spazio e Invio
+ * (comportamento nativo del pulsante, nessuna freccia). Le due metà (sole, luna) sono decorative: quella
+ * del tema in uso ha `data-active`. Il tema mostrato è sempre quello IN USO (scelto o, all'apertura, del sistema).
  */
 export default function ThemeSwitch({ store }: { store: ThemeStore }) {
   const theme = useSyncExternalStore(store.subscribe, store.getSnapshot, () => 'light' as const)
   return (
-    <fieldset className="theme-switch">
-      {/* Legenda solo per i lettori di schermo: chi guarda vede le icone (decisione del PO del 12/12/2026). */}
-      <legend className="visually-hidden">{THEME_LEGEND}</legend>
-      <div className="theme-options">
-        {(['light', 'dark'] as const).map((value) => (
-          <label key={value} className="theme-option">
-            <input type="radio" name={RADIO_NAME} value={value} checked={theme === value}
-              onChange={() => store.choose(value)} />
-            <Icon theme={value} />
-            <span className="visually-hidden">{THEME_LABELS[value]}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
+    <button type="button" role="switch" aria-checked={theme === 'dark'} aria-label={THEME_SWITCH_LABEL}
+      className="theme-switch" onClick={store.toggle}>
+      {(['light', 'dark'] as const).map((value) => (
+        <span key={value} className="theme-option" data-active={theme === value ? 'true' : undefined}>
+          <Icon theme={value} />
+        </span>
+      ))}
+    </button>
   )
 }

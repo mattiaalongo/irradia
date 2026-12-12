@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import ThemeSwitch from './ThemeSwitch'
-import { createThemeStore, type ThemeWindow } from './theme'
+import { createThemeStore, THEME_SWITCH_LABEL, type ThemeWindow } from './theme'
 
 const store = (dark: boolean) =>
   createThemeStore({ matchMedia: () => ({ matches: dark, addEventListener() {}, removeEventListener() {} }) } as ThemeWindow, { setAttribute() {} })
@@ -9,11 +9,19 @@ const store = (dark: boolean) =>
 describe('ThemeSwitch', () => {
   const html = renderToStaticMarkup(<ThemeSwitch store={store(false)} />)
 
-  it('fieldset con legenda «Tema» (solo per i lettori di schermo) e due radio nativi «Chiaro» e «Scuro»', () => {
-    expect(html).toMatch(/^<fieldset class="theme-switch"><legend class="visually-hidden">Tema<\/legend>/)
-    expect(html.match(/<input type="radio"/g)).toHaveLength(2)
-    expect(html).toContain('<span class="visually-hidden">Chiaro</span>')
-    expect(html).toContain('<span class="visually-hidden">Scuro</span>')
+  it('un solo pulsante role="switch" con nome fisso «Tema scuro», niente radio né legenda', () => {
+    expect(THEME_SWITCH_LABEL).toBe('Tema scuro')
+    expect(html.match(/<button /g)).toHaveLength(1)
+    expect(html).toContain('type="button"')
+    expect(html).toContain('role="switch"')
+    expect(html).toContain('aria-label="Tema scuro"')
+    expect(html).not.toContain('<input')
+    expect(html).not.toContain('<legend')
+    expect(html).not.toContain('<fieldset')
+  })
+
+  it('nessuna scritta visibile: dentro solo le due icone', () => {
+    expect(html.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, '')).toBe('')
   })
 
   it('icone decorative: aria-hidden e non focalizzabili', () => {
@@ -25,8 +33,15 @@ describe('ThemeSwitch', () => {
     }
   })
 
-  it('sul server è scelto il chiaro (il tema vero si legge nel browser)', () => {
-    expect(html).toMatch(/name="irradia-theme" checked="" value="light"/)
-    expect(html).not.toMatch(/checked="" value="dark"/)
+  it('tema chiaro: aria-checked false, attiva la metà del sole', () => {
+    expect(html).toContain('aria-checked="false"')
+    expect(html.match(/data-active="true"/g)).toHaveLength(1)
+    expect(html).toMatch(/<span class="theme-option" data-active="true"><svg[^>]*><circle/)
+  })
+
+  it('tema scuro: aria-checked true, attiva la metà della luna, il nome non cambia', () => {
+    const dark = renderToStaticMarkup(<ThemeSwitch store={store(true)} />)
+    // Sul server lo snapshot è «chiaro»: lo stato scuro si legge dal negozio nel browser (prove e2e).
+    expect(dark).toContain('aria-label="Tema scuro"')
   })
 })

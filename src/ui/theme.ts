@@ -29,14 +29,17 @@ export type ThemeStore = {
   subscribe: (onChange: () => void) => () => void
   getSnapshot: () => Theme
   choose: (theme: Theme) => void
+  /** Inverte il tema in uso (chiaro ↔ scuro), anche se non è mai stato scelto (#115). */
+  toggle: () => void
 }
 
 export function createThemeStore(win: ThemeWindow, root: Pick<HTMLElement, 'setAttribute'>): ThemeStore {
   const mq = win.matchMedia?.(DARK_QUERY)
   const listeners = new Set<() => void>()
   let chosen: Theme | null = null
-  return {
-    getSnapshot: () => chosen ?? (mq?.matches ? 'dark' : 'light'),
+  const current = (): Theme => chosen ?? (mq?.matches ? 'dark' : 'light')
+  const store: ThemeStore = {
+    getSnapshot: current,
     subscribe(onChange) {
       listeners.add(onChange)
       mq?.addEventListener('change', onChange)
@@ -50,7 +53,9 @@ export function createThemeStore(win: ThemeWindow, root: Pick<HTMLElement, 'setA
       applyTheme(root, theme)
       listeners.forEach((l) => l())
     },
+    toggle: () => store.choose(current() === 'dark' ? 'light' : 'dark'),
   }
+  return store
 }
 
 let browserStore: ThemeStore | null = null
@@ -59,6 +64,6 @@ export function getBrowserThemeStore(): ThemeStore {
   return (browserStore ??= createThemeStore(window, document.documentElement))
 }
 
-/** Testi dell'interruttore (D2). */
-export const THEME_LEGEND = 'Tema'
-export const THEME_LABELS: Record<Theme, string> = { light: 'Chiaro', dark: 'Scuro' }
+/** Testo dell'interruttore. */
+/** Nome accessibile FISSO dell'interruttore (#115): lo stato lo dice `aria-checked`, non il nome. */
+export const THEME_SWITCH_LABEL = 'Tema scuro'

@@ -63,7 +63,7 @@ test('Tab raggiunge la mappa e i suoi pulsanti prima dei campi; le frecce non ca
   // angolo della scena: per ciascuno lo slider e il suo campo numerico, quattro arresti di Tab; poi
   // «Usa posizione corrente» (#99), che sta in cima al gruppo «Posizione», prima della mappa.
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('radio', { name: 'Chiaro' })).toBeFocused()
+  await expect(page.getByRole('switch', { name: 'Tema scuro', exact: true })).toBeFocused()
   for (const e of [ETICHETTE.inclinazione, ETICHETTE.azimut]) {
     await page.keyboard.press('Tab')
     await expect(slider(page, e)).toBeFocused()

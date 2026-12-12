@@ -31,6 +31,17 @@ export async function apriAvanzate(page: Page): Promise<void> {
   await expect(area).toHaveAttribute('open', '')
 }
 
+/** Interruttore del tema (#115): un solo `<button role="switch">` dal nome fisso «Tema scuro». */
+export const interruttoreTema = (page: Page): Locator => page.getByRole('switch', { name: 'Tema scuro', exact: true })
+
+/** Porta la pagina sul tema voluto: clicca l'interruttore solo se serve (`aria-checked` = tema scuro). */
+export async function scegliTema(page: Page, tema: 'light' | 'dark'): Promise<void> {
+  const sw = interruttoreTema(page)
+  const scuro = (await sw.getAttribute('aria-checked')) === 'true'
+  if (scuro !== (tema === 'dark')) await sw.click()
+  await expect(sw).toHaveAttribute('aria-checked', tema === 'dark' ? 'true' : 'false')
+}
+
 /** Gruppo del totale annuo (etichetta "Produzione stimata in un anno"). */
 export const totale = (page: Page): Locator => page.getByRole('group', { name: 'Produzione stimata in un anno' })
 
