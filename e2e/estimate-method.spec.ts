@@ -2,7 +2,8 @@ import { FIXTURE_BODIES, expect, test } from './fixtures'
 import type { Locator } from '@playwright/test'
 import { MILANO, avvio, impostaPosizione, orologioFermo, DEBOUNCE_MS } from './helpers'
 
-// Issue #26: sezione richiudibile "Come è calcolata la stima" sotto la nota delle fonti.
+// Issue #26: sezione richiudibile "Come è calcolata la stima". Dal #116 sta in fondo alla colonna Parametri,
+// dopo «Opzioni avanzate» e fuori dal gruppo «Impianto»; nella colonna dei risultati restano grafico e fonti.
 
 const sommario = (page: import('@playwright/test').Page) => page.getByText('Come è calcolata la stima', { exact: true })
 const sezione = (page: import('@playwright/test').Page) => page.locator('details.method')
@@ -14,6 +15,24 @@ test('chiusa per default, contenuto nascosto', async ({ page, pvgis }) => {
   await expect(sommario(page)).toBeVisible()
   expect(await sezione(page).evaluate((d: HTMLDetailsElement) => d.open)).toBe(false)
   await expect(page.getByText(CONTENUTO)).toBeHidden()
+})
+
+test('posizione (#116): in Parametri dopo «Opzioni avanzate», fuori dal gruppo «Impianto»; fonti nei risultati', async ({ page, pvgis }) => {
+  await orologioFermo(page)
+  await avvio(page, pvgis)
+  const params = page.locator('section.params')
+  await expect(params.locator('details.method')).toHaveCount(1)
+  await expect(params.locator('[role=group][aria-label="Impianto"] details.method')).toHaveCount(0)
+  await expect(params.locator('details.advanced details.method')).toHaveCount(0)
+  const dopo = await params.evaluate((el) => {
+    const a = el.querySelector('details.advanced')!
+    const m = el.querySelector('details.method')!
+    return !!(a.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+  expect(dopo, 'method dopo advanced').toBe(true)
+  await expect(params.locator('p.source')).toHaveCount(0)
+  await expect(params.getByRole('link', { name: /PVGIS/ })).toHaveCount(0)
+  await expect(page.locator('p.source')).toBeVisible()
 })
 
 test('da tastiera: Tab fino al sommario, Invio apre, Invio chiude', async ({ page, pvgis }) => {

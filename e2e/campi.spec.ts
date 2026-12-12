@@ -309,6 +309,10 @@ test.describe('tastiera', () => {
       }
     }
 
+    // #116: dopo i parametri viene «Come è calcolata la stima», poi le barre del grafico.
+    await page.keyboard.press('Tab')
+    await expect(page.locator('details.method > summary')).toBeFocused()
+
     for (let m = 0; m < 12; m++) {
       await page.keyboard.press('Tab')
       const barra = page.getByRole('img', { name: new RegExp(`^${MONTH_NAMES[m]}:`) })

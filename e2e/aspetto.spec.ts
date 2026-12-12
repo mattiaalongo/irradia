@@ -125,9 +125,11 @@ test.describe('ordine di Tab', () => {
     expect(pos[0]).toBe(1)
     expect([...pos].sort((x, y) => x - y)).toEqual(pos)
     const iChart = indice(b, /g:Gennaio|Gennaio/)
-    const iSommario = indice(b, /summary:(?!Opzioni)/)
-    expect(iChart).toBeGreaterThan(pos[pos.length - 1])
-    expect(iSommario).toBeGreaterThan(iChart)
+    // #116: «Come è calcolata la stima» viene subito dopo «Opzioni avanzate» e prima delle barre del grafico.
+    const iMetodo = indice(b, /summary:Come è calcolata la stima/)
+    expect(iMetodo).toBe(pos[pos.length - 1] + 1)
+    expect(iChart).toBeGreaterThan(iMetodo)
+    expect(indice(b, /summary:(?!Opzioni|Come è calcolata)/)).toBeGreaterThan(iChart)
     // Nessuno stop duplicato nel giro (nessuna trappola).
     expect(new Set(b).size).toBe(b.length)
     // Area «Opzioni avanzate» chiusa: i campi dei pannelli non sono raggiungibili con Tab.
