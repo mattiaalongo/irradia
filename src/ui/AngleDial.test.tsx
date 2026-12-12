@@ -33,11 +33,27 @@ describe('AngleDial', () => {
     expect(html).toContain('value="35"')
   })
 
-  it('mostra le lettere N, E, S, O e i numeri della scala', () => {
+  /** Testi degli elementi `<text class="<classe>">` del markup, nell'ordine. */
+  const textsOf = (html: string, cls: string) => [...html.matchAll(new RegExp(`<text class="${cls}"[^>]*>([^<]*)</text>`, 'g'))].map((m) => m[1])
+  /** Numero di elementi con la classe indicata (parola intera). */
+  const count = (html: string, cls: string) => (html.match(new RegExp(`class="${cls}"`, 'g')) ?? []).length
+
+  it('mostra le lettere N, E, S, O e solo i numeri 0° e 90° dell\'inclinazione', () => {
     const az = render('azimuth', 180)
-    for (const l of ['>N<', '>E<', '>S<', '>O<', '>45<', '>135<', '>225<', '>315<']) expect(az).toContain(l)
     const tilt = render('tilt', 35)
-    for (const l of ['>0°<', '>30°<', '>60°<', '>90°<']) expect(tilt).toContain(l)
+    expect(textsOf(az, 'dial-letter')).toEqual(['N', 'E', 'S', 'O'])
+    expect(count(az, 'dial-num')).toBe(0)
+    expect(textsOf(tilt, 'dial-num')).toEqual(['0°', '90°'])
+    expect(count(tilt, 'dial-letter')).toBe(0)
+  })
+
+  it('non disegna elementi poi nascosti dal CSS; tiene l\'anello di focus', () => {
+    for (const kind of ['tilt', 'azimuth'] as const) {
+      const html = render(kind, 35)
+      for (const c of ['dial-face', 'dial-axes', 'dial-handle-dot']) expect(html, c).not.toContain(c)
+      expect(count(html, 'dial-ring')).toBe(1)
+      expect(count(html, 'dial-ring-halo')).toBe(1)
+    }
   })
 
   it('posa il cursore nel punto del valore (da dialGeometry)', () => {

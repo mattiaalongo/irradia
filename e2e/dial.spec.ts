@@ -356,11 +356,10 @@ test.describe('anello di focus', () => {
           const box = el.closest('.dial-control')!
           const ring = getComputedStyle(box.querySelector('.dial-ring')!)
           const halo = getComputedStyle(box.querySelector('.dial-ring-halo')!)
-          const face = getComputedStyle(box.querySelector('.dial-face')!)
           const dialBox = getComputedStyle(el.closest('.dial-box')!)
           return {
             ringDisplay: ring.display, ringW: parseFloat(ring.strokeWidth), ring: ring.stroke,
-            haloDisplay: halo.display, halo: halo.stroke, face: face.fill, boxBg: dialBox.backgroundColor,
+            haloDisplay: halo.display, halo: halo.stroke, boxBg: dialBox.backgroundColor,
             outline: getComputedStyle(el).outlineStyle,
           }
         })
@@ -680,21 +679,19 @@ test.describe('aspetto e rete', () => {
         arc: g('.angle-dial-azimuth .dial-arc', 'stroke'),
         needle: g('.angle-dial-azimuth .dial-needle', 'stroke'),
         letter: g('.angle-dial-azimuth .dial-letter', 'fill'),
-        num: g('.angle-dial-azimuth .dial-num', 'fill'),
+        num: g('.angle-dial-tilt .dial-num', 'fill'),
         handle: g('.angle-dial-azimuth .dial-handle', 'fill'),
         sweep: g('.angle-dial-tilt .dial-sweep', 'stroke'),
         tiltTicks: g('.angle-dial-tilt .dial-ticks', 'stroke'),
       }
     })
-    // #94: senza `.dial-axes` (c'erano solo in A) e senza fondo proprio del quadrante: in forced-colors il
-    // cielo sfumato sparisce e il fondo è la tela (Canvas).
+    // Senza fondo proprio del quadrante: in forced-colors il cielo sfumato sparisce e il fondo è la tela (Canvas).
     for (const k of ['ticks', 'arc', 'needle', 'letter', 'num', 'tiltTicks'] as const) {
       expect(d[k], k).not.toBe('none')
       expect(contrasto(d[k], d.canvas), `${k} su Canvas`).toBeGreaterThanOrEqual(3)
     }
     expect(d.handle).not.toBe('none')
     expect(contrasto(d.handle, d.canvas), 'cursore').toBeGreaterThanOrEqual(3)
-    // (#94: il punto sul cursore `.dial-handle-dot` è `display: none`, come in B.)
     expect(contrasto(d.sweep, d.canvas), 'arco attivo').toBeGreaterThanOrEqual(3)
     // anello di focus con colori di sistema
     await page.locator('body').click({ position: { x: 1, y: 1 } })

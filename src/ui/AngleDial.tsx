@@ -1,6 +1,6 @@
 /**
  * Comando circolare per l'inclinazione (quarto di cerchio) e l'orientamento (bussola) dei pannelli,
- * collegato a un campo numerico (issue #56, proposta A "Strumento di misura").
+ * collegato a un campo numerico (issue #56).
  *
  * Semantica: un `<input type="range">` NATIVO, trasparente e posato sopra il disegno, è l'unico
  * elemento per tastiera e lettori di schermo (nome "<etichetta> (slider)", `aria-valuetext` da
@@ -175,11 +175,10 @@ export default function AngleDial({ kind, label, value, onChange, hint }: AngleD
           <svg className="dial-svg" viewBox={`0 0 ${DIAL_VIEWBOX} ${DIAL_VIEWBOX}`} aria-hidden="true" focusable="false">
             {kind === 'tilt' ? (
               <>
-                <path className="dial-face" d={`M${TILT.cx} ${TILT.cy}L${TILT.cx + TILT.r} ${TILT.cy}A${TILT.r} ${TILT.r} 0 0 0 ${TILT.cx} ${TILT.cy - TILT.r}Z`} />
                 <path className="dial-ticks" d={TICKS.tilt} />
                 <path className="dial-arc" d={`M${TILT.cx + TILT.r} ${TILT.cy}A${TILT.r} ${TILT.r} 0 0 0 ${TILT.cx} ${TILT.cy - TILT.r}`} />
-                <path className="dial-axes" d={`M${TILT.cx + TILT.r} ${TILT.cy}H${TILT.cx}V${TILT.cy - TILT.r}`} />
-                {[0, 30, 60, 90].map((v) => {
+                {/* Solo gli estremi: i numeri intermedi finirebbero sotto il cursore; il valore esatto è nel campo accanto. */}
+                {[0, 90].map((v) => {
                   const p = dialPoint('tilt', v, TILT.cx, TILT.cy, TILT.r + 23)
                   return <text key={v} className="dial-num" x={f1(p.x)} y={f1(p.y)}>{v}°</text>
                 })}
@@ -190,17 +189,12 @@ export default function AngleDial({ kind, label, value, onChange, hint }: AngleD
               </>
             ) : (
               <>
-                <circle className="dial-face" cx={AZIMUTH.cx} cy={AZIMUTH.cy} r={AZIMUTH.r} />
                 <path className="dial-ticks" d={TICKS.azimuth} />
                 <circle className="dial-arc" cx={AZIMUTH.cx} cy={AZIMUTH.cy} r={AZIMUTH.r} />
-                {Array.from({ length: 8 }, (_, k) => k * 45).map((a) => {
-                  const big = a % 90 === 0
-                  const p = dialPoint('azimuth', a, AZIMUTH.cx, AZIMUTH.cy, AZIMUTH.r + (big ? 26 : 27))
-                  return (
-                    <text key={a} className={big ? 'dial-letter' : 'dial-num'} x={f1(p.x)} y={f1(p.y)}>
-                      {big ? CARDINALS[a] : a}
-                    </text>
-                  )
+                {/* Solo le lettere N E S O: i numeri intermedi finirebbero sotto il cursore; il valore esatto è nel campo accanto. */}
+                {[0, 90, 180, 270].map((a) => {
+                  const p = dialPoint('azimuth', a, AZIMUTH.cx, AZIMUTH.cy, AZIMUTH.r + 26)
+                  return <text key={a} className="dial-letter" x={f1(p.x)} y={f1(p.y)}>{CARDINALS[a]}</text>
                 })}
                 <line className="dial-needle" x1={AZIMUTH.cx} y1={AZIMUTH.cy} x2={f1(needleEnd.x)} y2={f1(needleEnd.y)} />
                 <line className="dial-needle" x1={AZIMUTH.cx} y1={AZIMUTH.cy} x2={f1(tail.x)} y2={f1(tail.y)} />
@@ -209,7 +203,6 @@ export default function AngleDial({ kind, label, value, onChange, hint }: AngleD
             <circle className="dial-hub" cx={g.cx} cy={g.cy} r={6} />
             <g transform={`translate(${f1(handle.x)} ${f1(handle.y)})`}>
               <circle className="dial-handle" r={12} />
-              <circle className="dial-handle-dot" r={4} />
               {/* Anello di focus da tastiera: visibile solo con :focus-visible dello slider (dial.css). */}
               <circle className="dial-ring-halo" r={15.5} />
               <circle className="dial-ring" r={15.5} />
