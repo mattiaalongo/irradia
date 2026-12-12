@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
-import { DEBOUNCE_MS, MILANO, avvio, contrasto, impostaPosizione, orologioFermo } from './helpers'
+import { DEBOUNCE_MS, MILANO, avvio, contrasto, impostaPosizione, orologioFermo, scegliTema } from './helpers'
 
 // Contrasti dell'unico aspetto («Giornata di sole», #94), chiaro e scuro, sui colori REALI calcolati dal
 // browser. La scena ha una SFUMATURA (cielo, `main::before`): ogni elemento che sta sul cielo è misurato
@@ -83,14 +83,13 @@ async function misura(page: Page, conStale: boolean): Promise<Voce[]> {
     // Anello di focus: colore della variabile, sul cielo e sul fondo pagina.
     out.push({ nome: 'anello di focus sul fondo pagina', fg: rgb('--focus-ring'), bgs: [getComputedStyle(document.body).backgroundColor], soglia: 3 })
     out.push({ nome: 'anello di focus sul cielo', fg: rgb('--focus-ring'), bgs: cielo, soglia: 3 })
-    // Interruttore del tema (#96): bordo del comando contro entrambi gli estremi del cielo; icona scelta sul
-    // suo segmento pieno e icona non scelta sul fondo del comando (parti grafiche, ≥ 3:1).
+    // Interruttore del tema (#96, #115): bordo della pillola contro entrambi gli estremi del cielo; icona attiva
+    // sulla sua metà piena e icona non attiva sul fondo della pillola (parti grafiche, ≥ 3:1).
     {
-      const comando = document.querySelector('.theme-options')
+      const comando = document.querySelector('.theme-switch')
       if (comando) out.push({ nome: 'grafica interruttore del tema: bordo del comando (sul cielo)', fg: getComputedStyle(comando).borderTopColor, bgs: cielo, soglia: 3 })
-      for (const input of document.querySelectorAll<HTMLInputElement>('.theme-option input')) {
-        const seg = input.closest('.theme-option')!
-        out.push({ nome: `grafica interruttore del tema: icona ${input.checked ? 'scelta' : 'non scelta'}`, fg: getComputedStyle(seg).color, bgs: fondi(seg), soglia: 3 })
+      for (const seg of document.querySelectorAll<HTMLElement>('.theme-switch .theme-option')) {
+        out.push({ nome: `grafica interruttore del tema: icona ${seg.hasAttribute('data-active') ? 'attiva' : 'non attiva'}`, fg: getComputedStyle(seg).color, bgs: fondi(seg), soglia: 3 })
       }
     }
     // Cursori degli slider (pseudo-elementi: non leggibili dal browser, si usano le variabili).
@@ -212,7 +211,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
 // naturale (i colori calcolati sono identici: lo prova e2e/tema.spec.ts); qui si misura la pagina vera.
 // ---------------------------------------------------------------------------------------------
 for (const [sistema, forzato] of [['light', 'dark'], ['dark', 'light']] as const) {
-  const nomeRadio = forzato === 'dark' ? 'Scuro' : 'Chiaro'
   const etichetta = `tema ${forzato} forzato su sistema ${sistema}`
 
   test(`contrasti normale: ${etichetta}`, async ({ page, pvgis }) => {
@@ -220,14 +218,14 @@ for (const [sistema, forzato] of [['light', 'dark'], ['dark', 'light']] as const
     await page.setViewportSize({ width: 1280, height: 900 })
     await orologioFermo(page)
     await avvio(page, pvgis)
-    await page.getByRole('radio', { name: nomeRadio, exact: true }).click()
+    await scegliTema(page, forzato)
     await page.getByText('Come è calcolata la stima').click()
     await page.getByText('Tabella dei valori mensili').click()
     const voci = await misura(page, false)
     expect(voci.filter((v) => v.nome.startsWith('grafica interruttore del tema')).map((v) => v.nome).sort()).toEqual([
       'grafica interruttore del tema: bordo del comando (sul cielo)',
-      'grafica interruttore del tema: icona non scelta',
-      'grafica interruttore del tema: icona scelta',
+      'grafica interruttore del tema: icona attiva',
+      'grafica interruttore del tema: icona non attiva',
     ])
     const sotto = voci.filter((v) => peggiore(v) < v.soglia).map((v) => `${v.nome}: ${peggiore(v).toFixed(2)} < ${v.soglia}`)
     console.log(`# forzato ${etichetta}\n` + [...perNome(voci)].map(([n, c]) => `${n}\t${c.toFixed(2)}`).join('\n'))
@@ -240,7 +238,7 @@ for (const [sistema, forzato] of [['light', 'dark'], ['dark', 'light']] as const
     await page.setViewportSize({ width: 1280, height: 900 })
     await orologioFermo(page)
     await avvio(page, pvgis)
-    await page.getByRole('radio', { name: nomeRadio, exact: true }).click()
+    await scegliTema(page, forzato)
     await impostaPosizione(page, MILANO.lat, MILANO.lon)
     await expect(page.getByText('Valori della posizione precedente')).toHaveCount(2)
     const voci = await misura(page, true)
@@ -255,7 +253,7 @@ for (const [sistema, forzato] of [['light', 'dark'], ['dark', 'light']] as const
     await page.setViewportSize({ width: 1280, height: 900 })
     await orologioFermo(page)
     await avvio(page, pvgis)
-    await page.getByRole('radio', { name: nomeRadio, exact: true }).click()
+    await scegliTema(page, forzato)
     pvgis.gatewayError(502)
     await impostaPosizione(page, MILANO.lat, MILANO.lon)
     await page.clock.runFor(DEBOUNCE_MS)
@@ -271,7 +269,7 @@ for (const [sistema, forzato] of [['light', 'dark'], ['dark', 'light']] as const
     await page.setViewportSize({ width: 390, height: 844 })
     await orologioFermo(page)
     await avvio(page, pvgis)
-    await page.getByRole('radio', { name: nomeRadio, exact: true }).click()
+    await scegliTema(page, forzato)
     const voci = await misura(page, false)
     expect(voci.filter((v) => peggiore(v) < v.soglia).map((v) => `${v.nome}: ${peggiore(v).toFixed(2)}`)).toEqual([])
     expect(voci.some((v) => v.nome.startsWith('grafica interruttore del tema'))).toBe(true)

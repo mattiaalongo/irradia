@@ -73,4 +73,33 @@ describe('tema', () => {
     expect(store.getSnapshot()).toBe('light')
     store.subscribe(() => {})()
   })
+
+  it('toggle inverte il tema in uso, anche senza scelta precedente, e avvisa gli ascoltatori', () => {
+    for (const dark of [false, true]) {
+      const f = fakeWindow(dark)
+      const root = fakeRoot()
+      const store = createThemeStore(f.win, root)
+      const onChange = vi.fn()
+      store.subscribe(onChange)
+      store.toggle()
+      expect(store.getSnapshot()).toBe(dark ? 'light' : 'dark')
+      expect(root.attrs).toEqual({ 'data-theme': dark ? 'light' : 'dark' })
+      expect(onChange).toHaveBeenCalledTimes(1)
+      store.toggle()
+      expect(store.getSnapshot()).toBe(dark ? 'dark' : 'light')
+      expect(onChange).toHaveBeenCalledTimes(2)
+    }
+  })
+
+  it('toggle senza matchMedia parte dal chiaro; dopo un toggle il sistema non conta più', () => {
+    const store = createThemeStore({}, fakeRoot())
+    store.toggle()
+    expect(store.getSnapshot()).toBe('dark')
+    const f = fakeWindow(false)
+    const s2 = createThemeStore(f.win, fakeRoot())
+    s2.toggle()
+    f.flip(false)
+    f.flip(true)
+    expect(s2.getSnapshot()).toBe('dark')
+  })
 })

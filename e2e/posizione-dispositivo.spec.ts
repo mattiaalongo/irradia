@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test, type PvgisMock } from './fixtures'
 import { geo, impostaGeo, installaGeo, rispondiErr, rispondiOk, type GeoMode } from './geolocation-stub'
-import { DEBOUNCE_MS, ETICHETTE, MILANO, ROMA, avvio, campo, contrasto, impostaPosizione, orologioFermo, sincronizza } from './helpers'
+import { DEBOUNCE_MS, ETICHETTE, MILANO, ROMA, avvio, campo, contrasto, impostaPosizione, orologioFermo, scegliTema, sincronizza } from './helpers'
 
 // «Usa posizione corrente» (issue #99). Prove del tester (livelli 1-4a).
 // Geolocalizzazione: finta in `geolocation-stub.ts` (conta le chiamate, simula errori e risposte tardive) e,
@@ -74,8 +74,8 @@ test.describe('chiamate al browser', () => {
     await page.clock.runFor(DEBOUNCE_MS)
     await campo(page, ETICHETTE.perdite).fill('12')
     await page.getByRole('slider', { name: `${ETICHETTE.inclinazione} (slider)` }).press('ArrowRight')
-    await page.getByRole('radio', { name: 'Scuro', exact: true }).click()
-    await page.getByRole('radio', { name: 'Chiaro', exact: true }).click()
+    await scegliTema(page, 'dark')
+    await scegliTema(page, 'light')
     await page.getByText('Come è calcolata la stima').click()
     await page.getByText('Opzioni avanzate', { exact: true }).click()
     const box = (await mappa(page).boundingBox())!
@@ -560,7 +560,7 @@ test.describe('l\'ultima azione vince', () => {
     await pronto(page, pvgis)
     await tocca(page, TESTI.trovata30)
     await campo(page, ETICHETTE.perdite).fill('10')
-    await page.getByRole('radio', { name: 'Scuro', exact: true }).click()
+    await scegliTema(page, 'dark')
     await expect(stato(page)).toHaveText(TESTI.trovata30)
   })
 })
@@ -823,14 +823,14 @@ test.describe('contrasti della riga di stato', () => {
   const COMBINAZIONI = [
     { nome: 'chiaro (sistema)', sistema: 'light', forza: null },
     { nome: 'scuro (sistema)', sistema: 'dark', forza: null },
-    { nome: 'scuro forzato su sistema chiaro', sistema: 'light', forza: 'Scuro' },
-    { nome: 'chiaro forzato su sistema scuro', sistema: 'dark', forza: 'Chiaro' },
+    { nome: 'scuro forzato su sistema chiaro', sistema: 'light', forza: 'dark' },
+    { nome: 'chiaro forzato su sistema scuro', sistema: 'dark', forza: 'light' },
   ] as const
   for (const c of COMBINAZIONI) {
     test(`testo secondario, errore e pulsante disabilitato ≥ 4,5:1: ${c.nome}`, async ({ page, pvgis }) => {
       await page.emulateMedia({ colorScheme: c.sistema })
       await pronto(page, pvgis, 'hang')
-      if (c.forza) await page.getByRole('radio', { name: c.forza, exact: true }).click()
+      if (c.forza) await scegliTema(page, c.forza)
       const misura = async () =>
         page.evaluate(() => {
           const riga = document.querySelector('.device-status')!

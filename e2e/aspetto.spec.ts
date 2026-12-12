@@ -109,11 +109,11 @@ test.describe('ordine di Tab', () => {
     await page.evaluate(() => window.scrollTo(0, 0))
     const b = giro(await percorsoTab(page, 40))
     expect(b.length).toBeGreaterThan(25)
-    // Il primo punto di sosta è l'interruttore del tema (un solo punto per il gruppo di radio, #96); nessun
+    // Il primo punto di sosta è l'interruttore del tema (un solo pulsante switch «Tema scuro», #115); nessun
     // radio dell'aspetto (tolto con la #94).
-    expect(b[0]).toMatch(/^input:(Chiaro|Scuro)$/)
+    expect(b[0]).toBe('button:Tema scuro')
     expect(b.filter((x) => /^input:(Strumento|Giornata)/.test(x))).toEqual([])
-    await expect(page.getByRole('radio')).toHaveCount(2)
+    await expect(page.getByRole('radio')).toHaveCount(0)
     await expect(page.getByRole('group', { name: 'Aspetto della pagina' })).toHaveCount(0)
 
     const indice = (percorso: string[], parte: RegExp) => percorso.findIndex((s) => parte.test(s))
@@ -178,7 +178,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
           // Elemento che disegna l'anello: il contenitore del campo, la barra del grafico, il thumb dello slider.
           const num = el.closest('.num') as HTMLElement | null
           const cand: { tipo: string; color: string; width: number; style: string; shadow?: string }[] = []
-          for (const [tipo, e] of [['elemento', el], ['campo', num], ['segmento del tema', el.closest('.theme-option') as HTMLElement | null]] as const) {
+          for (const [tipo, e] of [['elemento', el], ['campo', num]] as const) {
             if (!e) continue
             const s = getComputedStyle(e)
             cand.push({ tipo, color: rgb(s.outlineColor), width: parseFloat(s.outlineWidth), style: s.outlineStyle })

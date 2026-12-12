@@ -1,16 +1,21 @@
 import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
-import { avvio, contrasto, orologioFermo, totale } from './helpers'
+import { avvio, contrasto, interruttoreTema, orologioFermo, scegliTema, totale } from './helpers'
 
-// Interruttore chiaro/scuro (#96, decisione D1 del PO del 10/12/2026): due radio nativi «Chiaro»/«Scuro»
-// in un gruppo «Tema»; senza scelta l'app segue il sistema (nessun `data-theme`), una scelta mette
-// `data-theme` su <html> fino al ricaricamento; nulla viene salvato sul dispositivo; le pagine documento
-// non sono toccate. Le variabili della palette sono `light-dark(...)`: si leggono SEMPRE come colori
+// Interruttore chiaro/scuro (#96, decisione D1 del PO del 10/12/2026; #115, decisioni del 12/12/2026): UN SOLO
+// `<button role="switch">` dal nome fisso «Tema scuro» (`aria-checked` = tema scuro); un clic in qualsiasi punto
+// della pillola inverte il tema, anche sull'icona già attiva; tastiera Spazio/Invio (niente frecce). Senza scelta
+// l'app segue il sistema (nessun `data-theme`), una scelta mette `data-theme` su <html> fino al ricaricamento;
+// nulla viene salvato sul dispositivo; le pagine documento non sono toccate. Le variabili della palette sono `light-dark(...)`: si leggono SEMPRE come colori
 // calcolati dal browser (elemento sonda), mai come testo grezzo.
 
-const gruppo = (page: Page) => page.getByRole('group', { name: 'Tema', exact: true })
-const radio = (page: Page, nome: 'Chiaro' | 'Scuro') => page.getByRole('radio', { name: nome, exact: true })
+const sw = interruttoreTema
+/** Centro della metà del sole (0) o della luna (1) dell'interruttore, in coordinate della pagina. */
+async function centroMeta(page: Page, quale: 'sole' | 'luna') {
+  const b = (await page.locator(`.theme-switch .theme-option`).nth(quale === 'sole' ? 0 : 1).boundingBox())!
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+}
 
 /** Nomi di tutte le variabili definite su :root in palette.css (unica fonte: il file stesso). */
 const VARIABILI = [...new Set([...readFileSync('src/palette.css', 'utf-8').matchAll(/^\s*(--[\w-]+)\s*:/gm)].map((m) => m[1]))]
@@ -59,33 +64,32 @@ test('ogni colore ha i due argomenti di light-dark nell\'ordine giusto (chiaro p
 })
 
 test.describe('apertura', () => {
-  for (const [sistema, atteso] of [['light', 'Chiaro'], ['dark', 'Scuro']] as const) {
-    test(`sistema ${sistema}: nessun data-theme, scelto «${atteso}», nome e legenda accessibili`, async ({ page, pvgis }) => {
+  for (const sistema of ['light', 'dark'] as const) {
+    test(`sistema ${sistema}: nessun data-theme, un solo switch «Tema scuro» ${sistema === 'dark' ? 'acceso' : 'spento'}, metà attiva giusta`, async ({ page, pvgis }) => {
       await page.emulateMedia({ colorScheme: sistema })
       await orologioFermo(page)
       await avvio(page, pvgis)
       expect(await dataTheme(page)).toBeNull()
       expect(await colorScheme(page)).toBe('light dark')
-      await expect(gruppo(page)).toBeVisible()
-      await expect(page.getByRole('radio')).toHaveCount(2)
-      await expect(radio(page, 'Chiaro')).toBeChecked({ checked: sistema === 'light' })
-      await expect(radio(page, 'Scuro')).toBeChecked({ checked: sistema === 'dark' })
-      expect(atteso).toBe(sistema === 'light' ? 'Chiaro' : 'Scuro')
-      // Albero di accessibilità: legenda come nome del gruppo, nomi dei radio senza testo delle icone.
-      await expect(gruppo(page)).toMatchAriaSnapshot(`
-        - group "Tema":
-          - radio "Chiaro"
-          - radio "Scuro"
-      `)
-      // Le icone non entrano nel nome accessibile.
-      await expect(page.locator('.theme-option svg[aria-hidden="true"]')).toHaveCount(2)
+      await expect(sw(page)).toBeVisible()
+      await expect(page.getByRole('switch')).toHaveCount(1)
+      await expect(page.getByRole('radio')).toHaveCount(0)
+      await expect(page.getByRole('group', { name: 'Tema', exact: true })).toHaveCount(0)
+      await expect(sw(page)).toBeChecked({ checked: sistema === 'dark' })
+      // Albero di accessibilità: il nome è FISSO («Tema scuro»), lo stato lo dice `checked`.
+      await expect(sw(page)).toMatchAriaSnapshot(sistema === 'dark' ? '- switch "Tema scuro" [checked]' : '- switch "Tema scuro"')
+      // Nessuna scritta visibile e icone decorative; è attiva solo la metà del tema in uso.
+      expect(await sw(page).innerText()).toBe('')
+      await expect(page.locator('.theme-switch svg[aria-hidden="true"]')).toHaveCount(2)
+      await expect(page.locator('.theme-switch .theme-option[data-active]')).toHaveCount(1)
+      await expect(page.locator('.theme-switch .theme-option').nth(sistema === 'dark' ? 1 : 0)).toHaveAttribute('data-active', 'true')
     })
   }
 })
 
 test.describe('tema forzato contro il sistema opposto', () => {
-  for (const [sistema, forzato, nome] of [['light', 'dark', 'Scuro'], ['dark', 'light', 'Chiaro']] as const) {
-    test(`sistema ${sistema}, scelta «${nome}»: stessi colori del tema naturale, diversi dal sistema`, async ({ page, pvgis }) => {
+  for (const [sistema, forzato] of [['light', 'dark'], ['dark', 'light']] as const) {
+    test(`sistema ${sistema}, tema ${forzato} scelto: stessi colori del tema naturale, diversi dal sistema`, async ({ page, pvgis }) => {
       await orologioFermo(page)
       await page.emulateMedia({ colorScheme: sistema })
       await avvio(page, pvgis)
@@ -98,10 +102,12 @@ test.describe('tema forzato contro il sistema opposto', () => {
       await page.emulateMedia({ colorScheme: sistema })
       expect(await palette(page)).toEqual(delSistema)
 
-      await radio(page, nome).check()
+      // Il cambio di sistema arriva alla pagina in modo asincrono: si aspetta che lo switch lo rifletta.
+      await expect(sw(page)).toBeChecked({ checked: sistema === 'dark' })
+      await scegliTema(page, forzato)
       expect(await dataTheme(page)).toBe(forzato)
       expect(await colorScheme(page)).toBe(forzato)
-      await expect(radio(page, nome)).toBeChecked()
+      await expect(sw(page)).toBeChecked({ checked: forzato === 'dark' })
       const forzata = await palette(page)
       expect(forzata).toEqual(naturale)
       // Anti verde falso: le due palette devono davvero differire (tutte le voci a parte quelle uguali per costruzione).
@@ -123,83 +129,126 @@ test.describe('tema forzato contro il sistema opposto', () => {
     expect(contrasto('rgb(255, 255, 255)', 'rgb(0, 0, 0)')).toBeCloseTo(21, 5)
   })
 
-  test('scelta ripetuta e alternata: sempre coerente, nessun errore in console', async ({ page, pvgis }) => {
+  for (const iniziale of ['light', 'dark'] as const) {
+    test(`un clic sul sole e un clic sulla luna invertono il tema, sempre, partendo dal ${iniziale}; due clic = due inversioni`, async ({ page, pvgis }) => {
+      await page.emulateMedia({ colorScheme: iniziale })
+      await orologioFermo(page)
+      await avvio(page, pvgis)
+      const altro = iniziale === 'light' ? 'dark' : 'light'
+      const naturale = await palette(page)
+      for (const quale of ['sole', 'luna', 'luna', 'sole'] as const) {
+        const prima = (await sw(page).getAttribute('aria-checked')) === 'true' ? 'dark' : 'light'
+        const c = await centroMeta(page, quale)
+        await page.mouse.click(c.x, c.y)
+        const dopo = prima === 'dark' ? 'light' : 'dark'
+        expect(await dataTheme(page), `${quale} dal ${prima}`).toBe(dopo)
+        await expect(sw(page)).toBeChecked({ checked: dopo === 'dark' })
+        await expect(page.locator('.theme-switch .theme-option').nth(dopo === 'dark' ? 1 : 0)).toHaveAttribute('data-active', 'true')
+        await expect(page.locator('.theme-switch .theme-option[data-active]')).toHaveCount(1)
+      }
+      // Quattro inversioni: si è tornati al tema di partenza (scelto, non più «del sistema»).
+      expect(await dataTheme(page)).toBe(iniziale)
+      expect(await palette(page)).toEqual(naturale)
+      // Due clic = due inversioni (nessun anti-rimbalzo): anche a raffica.
+      await sw(page).click()
+      await sw(page).click()
+      expect(await dataTheme(page)).toBe(iniziale)
+      await sw(page).click()
+      expect(await dataTheme(page)).toBe(altro)
+      // Un doppio clic = due inversioni.
+      await sw(page).dblclick()
+      expect(await dataTheme(page)).toBe(altro)
+    })
+  }
+
+  test('clic sui bordi della pillola (tra le metà e al margine) invertono il tema', async ({ page, pvgis }) => {
     await orologioFermo(page)
     await avvio(page, pvgis)
-    const chiaro = await palette(page)
-    for (let i = 0; i < 6; i++) {
-      await radio(page, 'Scuro').click()
-      await radio(page, 'Scuro').click()
-      await radio(page, 'Chiaro').click()
+    const b = (await sw(page).boundingBox())!
+    const punti = [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }, { x: b.x + 6, y: b.y + b.height / 2 }, { x: b.x + b.width - 6, y: b.y + b.height / 2 }, { x: b.x + b.width / 2, y: b.y + 4 }]
+    let atteso = 'dark'
+    for (const p of punti) {
+      await page.mouse.click(p.x, p.y)
+      expect(await dataTheme(page), JSON.stringify(p)).toBe(atteso)
+      atteso = atteso === 'dark' ? 'light' : 'dark'
     }
-    expect(await dataTheme(page)).toBe('light')
-    expect(await palette(page)).toEqual(chiaro)
-    await radio(page, 'Scuro').dblclick()
-    expect(await dataTheme(page)).toBe('dark')
-    await expect(radio(page, 'Scuro')).toBeChecked()
-    await expect(radio(page, 'Chiaro')).not.toBeChecked()
   })
 })
 
 test.describe('sistema che cambia durante la visita', () => {
-  test('senza scelta la pagina segue il sistema (colori e radio); dopo una scelta no', async ({ page, pvgis }) => {
+  test('senza scelta la pagina segue il sistema (colori e switch); dopo una scelta no', async ({ page, pvgis }) => {
     await orologioFermo(page)
     await page.emulateMedia({ colorScheme: 'light' })
     await avvio(page, pvgis)
     const chiaro = await palette(page)
     await page.emulateMedia({ colorScheme: 'dark' })
-    await expect(radio(page, 'Scuro')).toBeChecked()
+    await expect(sw(page)).toBeChecked()
     const scuro = await palette(page)
     expect(scuro['--ink']).not.toBe(chiaro['--ink'])
     expect(await dataTheme(page)).toBeNull()
     await page.emulateMedia({ colorScheme: 'light' })
-    await expect(radio(page, 'Chiaro')).toBeChecked()
+    await expect(sw(page)).not.toBeChecked()
     expect(await palette(page)).toEqual(chiaro)
 
-    // Ora l'utente sceglie «Scuro»: il sistema torna a cambiare e la pagina resta scura.
-    await radio(page, 'Scuro').click()
+    // Ora l'utente sceglie il tema scuro: il sistema torna a cambiare e la pagina resta scura.
+    await sw(page).click()
     expect(await palette(page)).toEqual(scuro)
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.emulateMedia({ colorScheme: 'light' })
     expect(await palette(page)).toEqual(scuro)
-    await expect(radio(page, 'Scuro')).toBeChecked()
-    await expect(radio(page, 'Chiaro')).not.toBeChecked()
+    await expect(sw(page)).toBeChecked()
     expect(await dataTheme(page)).toBe('dark')
   })
 })
 
 test.describe('tastiera', () => {
-  test('Tab arriva al gruppo (primo punto di sosta), le frecce cambiano il tema, Tab esce', async ({ page, pvgis }) => {
+  test('Tab arriva allo switch (primo punto di sosta), Spazio e Invio invertono il tema, le frecce no, il focus resta, Tab esce', async ({ page, pvgis }) => {
     await page.emulateMedia({ colorScheme: 'light' })
     await orologioFermo(page)
     await avvio(page, pvgis)
     await page.locator('body').click({ position: { x: 1, y: 1 } })
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
     await page.keyboard.press('Tab')
-    await expect(radio(page, 'Chiaro')).toBeFocused() // un solo punto di sosta: il radio scelto
-    await page.keyboard.press('ArrowRight')
-    await expect(radio(page, 'Scuro')).toBeFocused()
-    await expect(radio(page, 'Scuro')).toBeChecked()
+    await expect(sw(page)).toBeFocused()
+    expect(await dataTheme(page)).toBeNull()
+    await page.keyboard.press('Space')
     expect(await dataTheme(page)).toBe('dark')
-    await page.keyboard.press('ArrowLeft')
+    await expect(sw(page)).toBeFocused()
+    await expect(sw(page)).toBeChecked()
+    await page.keyboard.press('Enter')
     expect(await dataTheme(page)).toBe('light')
-    await page.keyboard.press('ArrowDown')
+    await expect(sw(page)).toBeFocused()
+    await expect(sw(page)).not.toBeChecked()
+    await page.keyboard.press('Space')
     expect(await dataTheme(page)).toBe('dark')
-    await page.keyboard.press('ArrowUp')
-    expect(await dataTheme(page)).toBe('light')
-    // Il gruppo è un solo punto di sosta: il Tab seguente va al comando dell'inclinazione, Maiusc+Tab torna.
+    // Le frecce NON cambiano il tema (decisione del PO del 12/12/2026).
+    for (const tasto of ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown']) {
+      await page.keyboard.press(tasto)
+      expect(await dataTheme(page), tasto).toBe('dark')
+    }
+    await expect(sw(page)).toBeFocused()
+    // Un solo punto di sosta: il Tab seguente va al comando dell'inclinazione, Maiusc+Tab torna.
     await page.keyboard.press('Tab')
     await expect(page.getByRole('slider', { name: 'Inclinazione (slider)', exact: true })).toBeFocused()
     await page.keyboard.press('Shift+Tab')
-    await expect(radio(page, 'Chiaro')).toBeFocused()
+    await expect(sw(page)).toBeFocused()
+  })
+
+  test('il focus resta sullo switch dopo un clic e dopo il cambio del sistema', async ({ page, pvgis }) => {
+    await orologioFermo(page)
+    await avvio(page, pvgis)
+    await sw(page).click()
+    await expect(sw(page)).toBeFocused()
+    await sw(page).click()
+    await expect(sw(page)).toBeFocused()
   })
 
   for (const [sistema, forzato] of [['light', 'dark'], ['dark', 'light'], ['light', 'light'], ['dark', 'dark']] as const) {
-    test(`anello di focus del segmento ≥ 3:1 contro entrambi gli estremi del cielo e contro il comando: sistema ${sistema}, tema ${forzato}`, async ({ page, pvgis }) => {
+    test(`anello di focus della pillola ≥ 3:1 contro entrambi gli estremi del cielo e contro il comando: sistema ${sistema}, tema ${forzato}`, async ({ page, pvgis }) => {
       await page.emulateMedia({ colorScheme: sistema })
       await orologioFermo(page)
       await avvio(page, pvgis)
-      await radio(page, forzato === 'dark' ? 'Scuro' : 'Chiaro').click()
+      await scegliTema(page, forzato)
       await page.locator('body').click({ position: { x: 1, y: 1 } })
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
       await page.keyboard.press('Tab')
@@ -212,8 +261,8 @@ test.describe('tastiera', () => {
           e.remove()
           return c
         }
-        const seg = (document.activeElement as HTMLElement).closest('.theme-option') as HTMLElement
-        const s = getComputedStyle(seg)
+        const pillola = document.activeElement as HTMLElement
+        const s = getComputedStyle(pillola)
         return { colore: s.outlineColor, stile: s.outlineStyle, spessore: parseFloat(s.outlineWidth), top: rgb('--sky-top'), bot: rgb('--sky-bot'), sheet: rgb('--sheet') }
       })
       expect(m.stile).not.toBe('none')
@@ -225,29 +274,28 @@ test.describe('tastiera', () => {
 
 test.describe('dimensioni e impaginazione', () => {
   for (const larghezza of [360, 390, 412, 820, 1280]) {
-    test(`segmenti ≥ 44×44 px e dentro la finestra a ${larghezza} px`, async ({ page, pvgis }) => {
+    test(`bersaglio unico ≥ 44×44 px che copre la pillola, dentro la finestra a ${larghezza} px`, async ({ page, pvgis }) => {
       await page.setViewportSize({ width: larghezza, height: 900 })
       await orologioFermo(page)
       await avvio(page, pvgis)
-      for (const nome of ['Chiaro', 'Scuro'] as const) {
-        const seg = radio(page, nome).locator('xpath=..')
-        const b = (await seg.boundingBox())!
-        expect(b.width, nome).toBeGreaterThanOrEqual(44)
-        expect(b.height, nome).toBeGreaterThanOrEqual(44)
-        expect(b.x + b.width, nome).toBeLessThanOrEqual(larghezza)
-        expect(b.x, nome).toBeGreaterThanOrEqual(0)
+      // Un unico bersaglio: il pulsante copre tutta la pillola (le due metà ci stanno dentro) e ogni metà è ≥ 44×44 px.
+      await expect(page.getByRole('switch')).toHaveCount(1)
+      const pillola = (await sw(page).boundingBox())!
+      expect(pillola.width).toBeGreaterThanOrEqual(44 * 2)
+      expect(pillola.height).toBeGreaterThanOrEqual(44)
+      expect(pillola.x + pillola.width).toBeLessThanOrEqual(larghezza)
+      expect(pillola.x).toBeGreaterThanOrEqual(0)
+      for (const i of [0, 1]) {
+        const m = (await page.locator('.theme-switch .theme-option').nth(i).boundingBox())!
+        expect(m.width, `metà ${i}`).toBeGreaterThanOrEqual(44)
+        expect(m.height, `metà ${i}`).toBeGreaterThanOrEqual(44)
+        expect(m.x, `metà ${i}`).toBeGreaterThanOrEqual(pillola.x)
+        expect(m.x + m.width, `metà ${i}`).toBeLessThanOrEqual(pillola.x + pillola.width + 0.5)
+        expect(m.y, `metà ${i}`).toBeGreaterThanOrEqual(pillola.y)
+        expect(m.y + m.height, `metà ${i}`).toBeLessThanOrEqual(pillola.y + pillola.height + 0.5)
       }
-      // L'area che reagisce al tocco è l'intero segmento: il radio nativo lo copre.
-      const r = (await radio(page, 'Scuro').boundingBox())!
-      expect(r.width).toBeGreaterThanOrEqual(44)
-      expect(r.height).toBeGreaterThanOrEqual(44)
-      // Legenda «Tema» nascosta alla vista (decisione del PO del 12/12/2026): resta il nome del gruppo per i
-      // lettori di schermo (`gruppo` la trova per nome), ma occupa al massimo 1×1 px e non esce dalla finestra.
-      const legenda = (await gruppo(page).locator('legend').boundingBox())!
-      expect(legenda.width).toBeLessThanOrEqual(1)
-      expect(legenda.height).toBeLessThanOrEqual(1)
-      expect(legenda.x).toBeGreaterThanOrEqual(0)
-      expect(legenda.x + legenda.width).toBeLessThanOrEqual(larghezza)
+      // Nessuna scritta e nessun gruppo con legenda: il nome è solo l'`aria-label`.
+      await expect(page.locator('.theme-switch legend')).toHaveCount(0)
       const s = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth])
       expect(s[0]).toBeLessThanOrEqual(s[1])
     })
@@ -263,7 +311,7 @@ test.describe('dimensioni e impaginazione', () => {
       expect(s[0]).toBeLessThanOrEqual(s[1])
       expect(s[2]).toBeLessThanOrEqual(s[1])
       const h1 = (await page.getByRole('heading', { name: 'Irradia', level: 1 }).boundingBox())!
-      const g = (await gruppo(page).boundingBox())!
+      const g = (await sw(page).boundingBox())!
       const sovrapposti = h1.x < g.x + g.width && g.x < h1.x + h1.width && h1.y < g.y + g.height && g.y < h1.y + h1.height
       expect(sovrapposti, JSON.stringify({ h1, g })).toBe(false)
       expect(g.x + g.width).toBeLessThanOrEqual(larghezza)
@@ -277,39 +325,41 @@ test.describe('dimensioni e impaginazione', () => {
     await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
     const s = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth])
     expect(s[0]).toBeLessThanOrEqual(s[1])
-    const b = (await radio(page, 'Scuro').boundingBox())!
+    const b = (await sw(page).boundingBox())!
     expect(b.x + b.width).toBeLessThanOrEqual(360)
   })
 })
 
 test.describe('colori forzati (alto contrasto)', () => {
-  test('radio visibili, segmento scelto con colori di sistema diversi dal non scelto, il tema si cambia', async ({ page, pvgis }) => {
+  test('pillola visibile, metà attiva con colori di sistema diversi dall\'altra, il tema si cambia', async ({ page, pvgis }) => {
     await page.emulateMedia({ forcedColors: 'active', colorScheme: 'light' })
     await orologioFermo(page)
     await avvio(page, pvgis)
     const stato = () =>
       page.evaluate(() => {
-        const out: Record<string, { sfondo: string; testo: string; bordo: string }> = {}
-        for (const input of document.querySelectorAll<HTMLInputElement>('.theme-option input')) {
-          const lab = input.closest('.theme-option') as HTMLElement
-          const s = getComputedStyle(lab)
-          const g = getComputedStyle(document.querySelector('.theme-options')!)
-          out[input.value] = { sfondo: s.backgroundColor, testo: s.color, bordo: g.borderTopColor }
+        const out: { attiva: boolean; sfondo: string; testo: string }[] = []
+        for (const meta of document.querySelectorAll<HTMLElement>('.theme-switch .theme-option')) {
+          const st = getComputedStyle(meta)
+          out.push({ attiva: meta.hasAttribute('data-active'), sfondo: st.backgroundColor, testo: st.color })
         }
-        return out
+        const p = getComputedStyle(document.querySelector('.theme-switch')!)
+        return { meta: out, bordo: p.borderTopColor, bordoStile: p.borderTopStyle }
       })
     const a = await stato()
-    expect(a.light.sfondo).not.toBe(a.dark.sfondo) // lo stato non dipende dal solo colore del testo
-    expect(a.light.sfondo).not.toBe(a.light.testo)
-    expect(a.dark.bordo).toBe(a.dark.testo) // bordo e icona non scelta in CanvasText
-    await radio(page, 'Scuro').click()
+    expect(a.bordoStile).not.toBe('none')
+    expect(a.meta[0].attiva).toBe(true) // sole, tema chiaro
+    expect(a.meta[0].sfondo).not.toBe(a.meta[1].sfondo) // lo stato non dipende dal solo colore del testo
+    expect(a.meta[0].sfondo).not.toBe(a.meta[0].testo)
+    expect(a.meta[1].testo).toBe(a.bordo) // bordo e icona non attiva in CanvasText
+    expect(contrasto(a.meta[0].testo, a.meta[0].sfondo)).toBeGreaterThanOrEqual(3)
+    await sw(page).click()
     expect(await dataTheme(page)).toBe('dark')
     const b = await stato()
-    expect(b.dark.sfondo).toBe(a.light.sfondo)
-    expect(b.light.sfondo).toBe(a.dark.sfondo)
-    // L'icona del segmento scelto si stacca dal suo fondo (HighlightText su Highlight).
-    expect(contrasto(b.dark.testo, b.dark.sfondo)).toBeGreaterThanOrEqual(3)
-    await expect(radio(page, 'Scuro')).toBeChecked()
+    expect(b.meta[1].attiva).toBe(true) // luna, tema scuro
+    expect(b.meta[1].sfondo).toBe(a.meta[0].sfondo)
+    expect(b.meta[0].sfondo).toBe(a.meta[1].sfondo)
+    expect(contrasto(b.meta[1].testo, b.meta[1].sfondo)).toBeGreaterThanOrEqual(3)
+    await expect(sw(page)).toBeChecked()
   })
 })
 
@@ -334,8 +384,8 @@ test.describe('cambiare tema non tocca il calcolo né la mappa', () => {
     const nodoTotale = await page.evaluate(() => (document.querySelector('.leaflet-container') as unknown as { __sonda?: number }).__sonda)
     expect(nodoTotale).toBe(42)
 
-    for (const nome of ['Scuro', 'Chiaro', 'Scuro'] as const) {
-      await radio(page, nome).click()
+    for (let i = 0; i < 3; i++) {
+      await sw(page).click()
       await page.clock.runFor(2000) // oltre i 0,8 s di attesa: se partisse un download, partirebbe ora
     }
     await page.evaluate(() => 0)
@@ -360,7 +410,7 @@ test.describe('cambiare tema non tocca il calcolo né la mappa', () => {
     // Il calcolo è rinviato (useDeferredValue): si aspetta che il totale rifletta il nuovo valore prima di salvarlo.
     await expect.poll(() => totale(page).innerText()).not.toBe(prima)
     const t = await totale(page).innerText()
-    await radio(page, 'Scuro').click()
+    await sw(page).click()
     expect(await incl.inputValue()).toBe(v)
     expect(await totale(page).innerText()).toBe(t)
   })
@@ -381,21 +431,21 @@ test.describe('niente sul dispositivo', () => {
     await page.emulateMedia({ colorScheme: 'light' })
     await orologioFermo(page)
     await avvio(page, pvgis)
-    await radio(page, 'Scuro').click()
-    await radio(page, 'Chiaro').click()
-    await radio(page, 'Scuro').click()
+    await sw(page).click()
+    await sw(page).click()
+    await sw(page).click()
     expect(await memoria(page)).toEqual({ local: 0, session: 0, cookie: '', idb: 0, caches: 0 })
     expect(await context.cookies()).toEqual([])
 
     await page.reload()
     await expect(campoLat(page)).toBeVisible()
     expect(await dataTheme(page)).toBeNull()
-    await expect(radio(page, 'Chiaro')).toBeChecked()
+    await expect(sw(page)).not.toBeChecked()
     expect(await memoria(page)).toEqual({ local: 0, session: 0, cookie: '', idb: 0, caches: 0 })
     expect(await context.cookies()).toEqual([])
 
     // Nemmeno una nuova scheda nello stesso contesto vede la scelta.
-    await radio(page, 'Scuro').click()
+    await sw(page).click()
     const altra = await context.newPage()
     await altra.route('**/*', (r) => r.continue())
     await altra.emulateMedia({ colorScheme: 'light' })
@@ -413,7 +463,7 @@ test.describe('pagine documento', () => {
       await orologioFermo(page)
       await avvio(page, pvgis)
       const appNaturale = await palette(page)
-      await radio(page, sistema === 'light' ? 'Scuro' : 'Chiaro').click()
+      await scegliTema(page, sistema === 'light' ? 'dark' : 'light')
       expect(await palette(page)).not.toEqual(appNaturale)
 
       await page.goto(pagina)
@@ -439,17 +489,17 @@ test.describe('pagine documento', () => {
 })
 
 test.describe('robustezza', () => {
-  test('la richiesta sul tema del sistema non dà un oggetto (matchMedia incompleto per quella sola richiesta): la pagina parte, «Chiaro», la scelta funziona', async ({ page, pvgis }) => {
+  test('la richiesta sul tema del sistema non dà un oggetto (matchMedia incompleto per quella sola richiesta): la pagina parte, spento, la scelta funziona', async ({ page, pvgis }) => {
     await page.addInitScript(() => {
       const orig = window.matchMedia.bind(window)
       window.matchMedia = ((q: string) => (q.includes('prefers-color-scheme') ? undefined : orig(q))) as typeof window.matchMedia
     })
     await orologioFermo(page)
     await avvio(page, pvgis)
-    await expect(radio(page, 'Chiaro')).toBeChecked()
-    await radio(page, 'Scuro').click()
+    await expect(sw(page)).not.toBeChecked()
+    await sw(page).click()
     expect(await dataTheme(page)).toBe('dark')
-    await expect(radio(page, 'Scuro')).toBeChecked()
+    await expect(sw(page)).toBeChecked()
   })
 
   test('un attributo data-theme con valore estraneo sull\'elemento radice non produce colori non validi', async ({ page, pvgis }) => {
@@ -468,7 +518,7 @@ test.describe('robustezza', () => {
     await page.emulateMedia({ colorScheme: 'light' })
     await orologioFermo(page)
     await avvio(page, pvgis)
-    // Nessuno stato nascosto: il radio mostra il sistema (e i colori restano scuri solo per l'attributo).
-    await expect(radio(page, 'Chiaro')).toBeChecked()
+    // Nessuno stato nascosto: lo switch mostra il sistema (e i colori restano scuri solo per l'attributo).
+    await expect(sw(page)).not.toBeChecked()
   })
 })

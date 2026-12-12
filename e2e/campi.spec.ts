@@ -240,7 +240,7 @@ test.describe('tastiera', () => {
     await expect(attribuzione).toBeVisible()
     await page.locator('body').click({ position: { x: 1, y: 1 } }) // il primo Tab parte dall'inizio pagina
     await page.keyboard.press('Tab') // #96: prima di tutto l'interruttore del tema
-    await expect(page.getByRole('radio', { name: 'Chiaro' })).toBeFocused()
+    await expect(page.getByRole('switch', { name: 'Tema scuro', exact: true })).toBeFocused()
     for (const controllo of ordine) {
       if (controllo === MAPPA) {
         await attribuzione.focus()
