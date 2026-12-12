@@ -15,9 +15,9 @@ Leggi sempre prima `CLAUDE.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md` e la skill
 `.claude/skills/new-ml-repo/SKILL.md`: contengono le decisioni già prese e le regole sulla
 pubblicazione. Una decisione registrata in `CLAUDE.md` vale come vincolo; se una modifica la
 contraddice, è un problema da segnalare. Dove `CLAUDE.md` e la skill non coincidono, vale
-`CLAUDE.md`: le differenze già accettate dal PO (oggi: contatto dedicato scritto nel repository
-e pagina delle licenze generata, deviazione accettata l'08/12/2026, PR #86) **non** si segnalano
-di nuovo; si segnala solo una differenza nuova.
+`CLAUDE.md`: le differenze già accettate dal PO e registrate lì (oggi nessuna: quella
+dell'08/12/2026 su contatto dedicato e pagina delle licenze è chiusa dal 12/12/2026, skill
+aggiornata) **non** si segnalano di nuovo; si segnala solo una differenza nuova.
 
 ## Quando intervieni
 
