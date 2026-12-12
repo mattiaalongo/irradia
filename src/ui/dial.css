@@ -1,5 +1,5 @@
 /*
- * Comandi circolari (AngleDial). I colori vengono dalle variabili di index.css (:root). Il disegno è un SVG aria-hidden;
+ * Comandi circolari (AngleDial). I colori vengono dalle variabili di palette.css (:root). Il disegno è un SVG aria-hidden;
  * lo slider nativo trasparente sta sopra e riceve puntatore e tastiera.
  */
 .dial-box {
@@ -30,10 +30,8 @@
 }
 .dial-input:active { cursor: grabbing; }
 
-.dial-face { fill: none; stroke: none; }
 .dial-ticks { fill: none; stroke: var(--track); stroke-width: 2; }
 .dial-arc { fill: none; stroke: var(--track); stroke-width: 5; stroke-linecap: round; }
-.dial-axes { display: none; }
 .dial-num, .dial-letter {
   fill: var(--ink2);
   font-family: var(--font);
@@ -42,16 +40,11 @@
   text-anchor: middle;
   dominant-baseline: central;
 }
-/* Solo gli estremi (0° e 90°) e le lettere N E S O; i numeri intermedi finirebbero sotto il cursore.
-   Il valore esatto è nel campo accanto. */
-.angle-dial-tilt .dial-num:nth-of-type(2), .angle-dial-tilt .dial-num:nth-of-type(3),
-.angle-dial-azimuth .dial-num { display: none; }
 .dial-sweep { fill: none; stroke: var(--bar); stroke-width: 5; stroke-linecap: round; }
 .dial-needle { stroke: var(--edge); stroke-width: 2.5; stroke-linecap: round; }
 .dial-needle-thick { stroke-width: 5; stroke-linecap: butt; }
 .dial-hub { fill: var(--sheet); stroke: var(--edge); stroke-width: 2.2; }
 .dial-handle { fill: var(--signal); stroke: var(--thumb-edge); stroke-width: 3.5; }
-.dial-handle-dot { display: none; }
 .dial-ring, .dial-ring-halo { display: none; fill: none; }
 .dial-ring-halo { stroke: var(--sheet); stroke-width: 5; }
 .dial-ring { stroke: var(--focus-ring); stroke-width: 2.5; }

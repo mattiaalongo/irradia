@@ -305,19 +305,20 @@ test.describe('comandi circolari', () => {
     await page.clock.runFor(DEBOUNCE_MS * 2)
   })
 
-  test('il disegno dei comandi è nascosto alle tecnologie assistive, numeri intermedi nascosti dal CSS', async ({ page, pvgis }) => {
+  test('il disegno dei comandi è nascosto alle tecnologie assistive, solo 0° e 90° e le lettere disegnati', async ({ page, pvgis }) => {
     await orologioFermo(page)
     await avvio(page, pvgis)
     expect(await page.locator('.dial-svg').evaluateAll((l) => l.map((e) => e.getAttribute('aria-hidden')))).toEqual(['true', 'true'])
-    const visibili = await page.evaluate(() => ({
-      tilt: [...document.querySelectorAll('.angle-dial-tilt .dial-num')].map((e) => getComputedStyle(e).display === 'none' ? '-' : e.textContent),
-      az: [...document.querySelectorAll('.angle-dial-azimuth .dial-num')].map((e) => getComputedStyle(e).display === 'none' ? '-' : e.textContent),
-      lettere: [...document.querySelectorAll('.angle-dial-azimuth .dial-letter')].map((e) => e.textContent),
+    const d = await page.evaluate(() => ({
+      tilt: [...document.querySelectorAll('.angle-dial-tilt .dial-num')].map((e) => ({ t: e.textContent, d: getComputedStyle(e).display })),
+      azNum: document.querySelectorAll('.angle-dial-azimuth .dial-num').length,
+      lettere: [...document.querySelectorAll('.angle-dial-azimuth .dial-letter')].map((e) => ({ t: e.textContent, d: getComputedStyle(e).display })),
     }))
-    // Visibili solo gli estremi dell'inclinazione e le lettere; nessun numero dell'azimut.
-    expect(visibili.tilt.filter((x) => x !== '-').sort()).toEqual(['0°', '90°'].sort())
-    expect(visibili.az.every((x) => x === '-')).toBe(true)
-    expect(visibili.lettere).toEqual(['N', 'E', 'S', 'O'])
+    expect(d.tilt.map((x) => x.t)).toEqual(['0°', '90°'])
+    expect(d.tilt.every((x) => x.d !== 'none')).toBe(true)
+    expect(d.azNum).toBe(0)
+    expect(d.lettere.map((x) => x.t)).toEqual(['N', 'E', 'S', 'O'])
+    expect(d.lettere.every((x) => x.d !== 'none')).toBe(true)
   })
 
 
