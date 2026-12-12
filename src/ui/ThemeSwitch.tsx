@@ -25,7 +25,7 @@ function Icon({ theme }: { theme: Theme }) {
 }
 
 /**
- * Interruttore del tema: `<fieldset>` con `<legend>` e due radio NATIVI (tastiera a frecce, lettori di
+ * Interruttore del tema: `<fieldset>` con `<legend>` (nascosta alla vista, letta dai lettori di schermo) e due radio NATIVI (tastiera a frecce, lettori di
  * schermo e telefoni senza codice nostro). Il nome accessibile di ogni radio è il testo nascosto
  * «Chiaro»/«Scuro»; le icone sono decorative. Nessun `aria-live`: basta lo stato del radio.
  * Il radio scelto è sempre il tema IN USO (scelto o, all'apertura, quello del sistema).
@@ -34,7 +34,8 @@ export default function ThemeSwitch({ store }: { store: ThemeStore }) {
   const theme = useSyncExternalStore(store.subscribe, store.getSnapshot, () => 'light' as const)
   return (
     <fieldset className="theme-switch">
-      <legend>{THEME_LEGEND}</legend>
+      {/* Legenda solo per i lettori di schermo: chi guarda vede le icone (decisione del PO del 12/12/2026). */}
+      <legend className="visually-hidden">{THEME_LEGEND}</legend>
       <div className="theme-options">
         {(['light', 'dark'] as const).map((value) => (
           <label key={value} className="theme-option">

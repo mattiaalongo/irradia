@@ -63,9 +63,9 @@ h1 { font: 800 clamp(28px, 5vw, 34px)/1.1 var(--font); letter-spacing: -0.01em; 
    tocco è l'intero segmento, ≥ 44×44 px). Scelto = fondo --ink e icona --paper; non scelto = icona
    --ink su --sheet, quindi lo stato non dipende dal solo colore della pagina ma dal riempimento.
    Bordo --ink2 (--line sul cielo scuro darebbe 2,81:1, sotto il 3:1 di WCAG 1.4.11). Anello di focus
-   sul segmento (:has + :focus-visible). Legenda «Tema» visibile sopra i due segmenti. */
-.theme-switch { grid-column: 2; grid-row: 1; margin: 0; padding: 0; border: 0; min-width: 0; }
-.theme-switch legend { float: none; width: auto; margin: 0 0 3px; padding: 0; font: 500 13px/1.2 var(--font); color: var(--ink2); text-align: right; }
+   sul segmento (:has + :focus-visible). Legenda «Tema» solo per i lettori di schermo (`.visually-hidden`):
+   chi guarda vede le sole icone (decisione del PO del 12/12/2026). */
+.theme-switch { position: relative; grid-column: 2; grid-row: 1; margin: 0; padding: 0; border: 0; min-width: 0; }
 .theme-options { display: flex; gap: 2px; padding: 3px; background: var(--sheet); border: 1.5px solid var(--ink2); border-radius: 999px; }
 .theme-option {
   position: relative;

@@ -9,8 +9,8 @@ const store = (dark: boolean) =>
 describe('ThemeSwitch', () => {
   const html = renderToStaticMarkup(<ThemeSwitch store={store(false)} />)
 
-  it('fieldset con legenda «Tema» e due radio nativi «Chiaro» e «Scuro»', () => {
-    expect(html).toMatch(/^<fieldset class="theme-switch"><legend>Tema<\/legend>/)
+  it('fieldset con legenda «Tema» (solo per i lettori di schermo) e due radio nativi «Chiaro» e «Scuro»', () => {
+    expect(html).toMatch(/^<fieldset class="theme-switch"><legend class="visually-hidden">Tema<\/legend>/)
     expect(html.match(/<input type="radio"/g)).toHaveLength(2)
     expect(html).toContain('<span class="visually-hidden">Chiaro</span>')
     expect(html).toContain('<span class="visually-hidden">Scuro</span>')
